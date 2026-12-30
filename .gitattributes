@@ -1,0 +1,6 @@
+# 二进制与编码敏感文件：禁止 git 做任何换行/文本转换，保证字节级原样
+*.bat -text
+*.png -text
+*.jpg -text
+*.xlsx -text
+*.exe -text

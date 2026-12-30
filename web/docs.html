@@ -1,0 +1,882 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" href="data:,">
+<title>ExcelSQL 操作文档 · 使用说明与语法大全</title>
+<style>
+:root{
+  --ink:#1b1e22; --ink2:#4a5158; --ink3:#7b838c;
+  --line:#e4e8ec; --line2:#cfd6dd;
+  --bg:#fbfbfc; --panel:#fff; --soft:#f4f6f8;
+  --accent:#14567f; --accent2:#1d7ba6; --accent-soft:#eaf2f8;
+  --mono:"Consolas","Cascadia Mono",monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;
+  background:var(--bg);color:var(--ink);font-size:14px;line-height:1.7}
+a{color:var(--accent)}
+.top{position:sticky;top:0;z-index:20;height:54px;background:var(--panel);border-bottom:1px solid var(--line);
+  display:flex;align-items:center;gap:16px;padding:0 22px}
+.top .brand{font-size:16px;font-weight:700}
+.top .brand small{font-size:11.5px;font-weight:400;color:var(--ink3);margin-left:8px}
+.top .back{font-size:13px;border:1px solid var(--line2);border-radius:4px;padding:5px 13px;
+  text-decoration:none;color:var(--ink);background:#fff}
+.top .back:hover{border-color:var(--accent);color:var(--accent)}
+.top input{margin-left:auto;width:250px;font-size:13px;border:1px solid var(--line2);border-radius:4px;
+  padding:6px 11px;outline:none}
+.top input:focus{border-color:var(--accent)}
+.layout{display:flex;max-width:1240px;margin:0 auto}
+nav{width:230px;flex:0 0 230px;position:sticky;top:54px;height:calc(100vh - 54px);overflow-y:auto;
+  padding:20px 14px;border-right:1px solid var(--line);background:var(--panel)}
+nav .nh{font-size:11px;letter-spacing:.12em;color:var(--ink3);margin:14px 0 6px;font-weight:650}
+nav a{display:block;font-size:12.8px;color:var(--ink2);text-decoration:none;padding:4px 9px;border-radius:4px}
+nav a:hover{background:var(--soft);color:var(--accent)}
+main{flex:1;min-width:0;padding:26px 34px 90px}
+section{margin-bottom:44px;scroll-margin-top:70px}
+h1{font-size:26px;margin-bottom:6px}
+.lede{color:var(--ink3);font-size:13.5px;margin-bottom:26px}
+h2{font-size:19px;margin:0 0 10px;padding-bottom:7px;border-bottom:1px solid var(--line)}
+h2 .no{color:var(--accent);font-family:var(--mono);font-size:14px;margin-right:9px}
+h3{font-size:14.5px;margin:20px 0 8px;color:var(--ink)}
+p{margin:0 0 11px;color:var(--ink2)}
+ul,ol{margin:0 0 12px;padding-left:22px;color:var(--ink2)}
+li{margin:4px 0}
+code{font-family:var(--mono);font-size:.88em;background:var(--accent-soft);color:#0b3d59;
+  padding:1.5px 5px;border-radius:3px}
+.codewrap{position:relative;margin:0 0 14px}
+pre{background:#1e2b33;color:#dfe7ec;border-radius:5px;padding:13px 16px;overflow-x:auto;
+  font-family:var(--mono);font-size:12.5px;line-height:1.65}
+pre .cm{color:#8fa8b8}
+.copy{position:absolute;top:7px;right:8px;font-size:11px;border:1px solid #3c4f5c;background:#2a3a45;
+  color:#c8d6df;border-radius:3px;padding:2px 9px;cursor:pointer}
+.copy:hover{background:#37495a;color:#fff}
+table{width:100%;border-collapse:collapse;margin:0 0 14px;font-size:12.8px}
+th{background:var(--soft);text-align:left;font-weight:650;padding:7px 10px;border-bottom:1.5px solid var(--line2)}
+td{padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top;color:var(--ink2)}
+td code{white-space:nowrap}
+.note{border-left:3px solid var(--accent);background:var(--accent-soft);padding:9px 14px;
+  font-size:12.8px;color:var(--ink2);border-radius:0 3px 3px 0;margin:0 0 14px}
+.warn{border-left:3px solid #b07a1e;background:#fdf6e8;padding:9px 14px;font-size:12.8px;
+  color:#7a5410;border-radius:0 3px 3px 0;margin:0 0 14px}
+.kbd{font-family:var(--mono);font-size:11.5px;border:1px solid var(--line2);border-bottom-width:2px;
+  border-radius:3px;padding:1px 6px;background:#fff}
+.hidden{display:none}
+.snav{display:flex;gap:4px;align-items:center;margin-left:8px}
+.snav button{font-size:12px;border:1px solid var(--line2);background:#fff;border-radius:3px;padding:3px 8px;cursor:pointer;color:var(--ink2)}
+.snav button:hover{border-color:var(--accent);color:var(--accent)}
+.snav span{font-size:11.5px;color:var(--ink3);font-family:var(--mono);min-width:44px;text-align:center}
+mark.hit{background:#ffe9a8;color:inherit;border-radius:2px;padding:0 1px}
+mark.hit.cur{background:#f5b800;outline:2px solid #b07a1e}
+details.impl{border:1px solid var(--line);border-radius:5px;margin:0 0 8px;background:#fff}
+details.impl summary{cursor:pointer;padding:8px 12px;font-size:13px;font-weight:600;color:var(--ink2);list-style:none}
+details.impl summary::before{content:"▸ ";color:var(--accent)}
+details.impl[open] summary::before{content:"▾ "}
+details.impl summary:hover{background:var(--soft)}
+details.impl .body{padding:4px 14px 12px;font-size:12.8px;color:var(--ink2);border-top:1px solid var(--line)}
+details.impl .body p{margin:6px 0}
+details.impl .body code{font-size:.86em}
+.pipe{display:flex;flex-wrap:wrap;align-items:stretch;gap:6px;margin:0 0 14px}
+.pbox{flex:1 1 120px;border:1px solid var(--line2);border-radius:4px;background:#fff;padding:8px 10px;font-size:12px;line-height:1.5}
+.pbox b{display:block;font-size:12.5px;margin-bottom:2px}
+.pbox span{color:var(--ink3);font-size:11px}
+.pbox.py{border-left:3px solid #1d7ba6}
+.pbox.db{border-left:3px solid #1c6b47}
+.parrow{align-self:center;color:var(--line2);font-size:14px}
+@media (max-width:900px){nav{display:none}main{padding:20px}}
+</style>
+</head>
+<body>
+
+<div class="top">
+  <a class="back" href="/">← 返回工具</a>
+  <div class="brand">ExcelSQL 操作文档<small>使用说明 · 语法大全 · 示例</small></div>
+  <input id="search" placeholder="搜索语法 / 函数，如 date_trunc">
+  <span class="snav"><button id="sPrev" title="上一个 (Shift+Enter)">↑</button><span id="sCount">0/0</span><button id="sNext" title="下一个 (Enter)">↓</button></span>
+</div>
+
+<div class="layout">
+<nav>
+  <div class="nh">使用</div>
+  <a href="#start">快速上手</a>
+  <a href="#ui">界面与操作</a>
+  <a href="#alias">表与列别名</a>
+  <a href="#multi">多文件与批量上传</a>
+  <a href="#types">字段类型与手动调整</a>
+  <a href="#hist">历史记录与便捷功能</a>
+  <a href="#export">导出与回写</a>
+  <div class="nh">SQL 语法</div>
+  <a href="#basic">基础查询</a>
+  <a href="#filter">过滤与条件</a>
+  <a href="#agg">聚合与分组</a>
+  <a href="#join">多表关联与集合</a>
+  <a href="#cte">子查询与 CTE</a>
+  <a href="#time">时间函数</a>
+  <a href="#str">字符串函数</a>
+  <a href="#num">数值函数</a>
+  <a href="#cond">条件与空值</a>
+  <a href="#cast">类型转换</a>
+  <a href="#win">窗口函数</a>
+  <a href="#pivot">行列转换</a>
+  <a href="#adv">其他高级</a>
+  <a href="#pipeline">执行链路：SQL 由谁执行</a>
+  <a href="#impl">底层实现与转换逻辑</a>
+  <a href="#perf">性能与资源评估</a>
+  <div class="nh">参考</div>
+  <a href="#safe">安全限制</a>
+  <a href="#faq">常见问题</a>
+</nav>
+
+<main>
+<h1>ExcelSQL 操作文档</h1>
+<p class="lede">把 Excel 当数据库查。本文所有示例基于内置样本（销售明细 t1、区域目标 t2），可直接复制到工具里运行。内核为 DuckDB，兼容其绝大多数只读语法。</p>
+
+<section id="start">
+<h2><span class="no">01</span>快速上手</h2>
+<ol>
+  <li>启动：<code>python main.py</code>，浏览器自动打开 <code>http://127.0.0.1:8765/</code>。</li>
+  <li>把 <code>.xlsx</code> / <code>.csv</code> / <code>.tsv</code> 拖进左侧（或点"选择文件"，可多选）。程序自动识别每个 sheet 的表头、剔除标题/合计行、清洗脏值，注册成表；CSV 以首行为表头。</li>
+  <li>核对左侧识别出的列结构；不满意的列名点一下即可改名。</li>
+  <li>在「SQL」页写查询（输入时有提示，<span class="kbd">Tab</span> 补全），或在「自然语言」页直接中文提问（需先在设置里配模型接口）。</li>
+  <li>点「导出结果」：默认生成新文件；也可选"追加为原工作簿的新 sheet"（原文件不动）。</li>
+</ol>
+<div class="note">数据全程在本机处理。上传的文件存放在程序目录 <code>data/uploads/</code>，你的原文件不会被读取以外的任何操作触碰。</div>
+</section>
+
+<section id="ui">
+<h2><span class="no">02</span>界面与操作</h2>
+<table>
+<tr><th style="width:22%">区域</th><th>说明</th></tr>
+<tr><td>左侧 · 数据源</td><td>拖入/选择文件；显示已注册表数与总行数。</td></tr>
+<tr><td>左侧 · 工作表结构</td><td>点击表头展开列清单。每列显示：<b>原列名</b>（点击可改名）、<b>SQL 别名</b>（蓝色等宽字）、<b>类型下拉</b>（可手动改类型）。顶部有「按建议类型转换」「全部回到文本」两个批量按钮。识别有警告时以黄色条提示。</td></tr>
+<tr><td>自然语言页</td><td>中文提问。关键信息不足时会弹出确认选项，点选后自动重问。</td></tr>
+<tr><td>SQL 页</td><td>手写查询。输入即提示表/列/函数/关键字；<span class="kbd">↑</span><span class="kbd">↓</span> 选择，<span class="kbd">Tab</span> 或 <span class="kbd">Enter</span> 补全，<span class="kbd">Esc</span> 关闭；<span class="kbd">Ctrl</span>+<span class="kbd">Enter</span> 运行。</td></tr>
+<tr><td>结果区</td><td>行数/耗时/列数、口径说明（自然语言模式）、结果表格（预览最多 1000 行）、生成的 SQL、导出与复制按钮。</td></tr>
+<tr><td>设置</td><td>配置 OpenAI 兼容模型接口（Base URL / API Key / 模型名），可测试连接。不配置则自然语言关闭，SQL 不受影响。</td></tr>
+</table>
+<h3>自动补全怎么用</h3>
+<ul>
+  <li>输入列别名前缀，如 <code>reg</code> → 提示 <code>region</code>；<code>h1_</code> → 提示 <code>h1_qty / h1_amount</code>。</li>
+  <li>输入函数前缀，如 <code>date_</code> → 提示 <code>date_trunc / date_part / date_diff</code> 等，补全自动带左括号。</li>
+  <li><span class="kbd">↑</span><span class="kbd">↓</span> 选择，<span class="kbd">Tab</span> 或 <span class="kbd">Enter</span> 补全，<span class="kbd">Esc</span> 关闭。</li>
+</ul>
+</section>
+
+<section id="alias">
+<h2><span class="no">03</span>表与列别名</h2>
+<p>中文表名、列名在 SQL 里必须加双引号，输入繁琐。程序按<b>三级树</b>自动生成 ASCII 别名，<b>别名与原中文名同时可用</b>：文件≈数据库、sheet≈表、列≈字段。</p>
+<table>
+<tr><th>层级</th><th>规则</th><th>示例</th></tr>
+<tr><td>一级 · 文件（库）</td><td><code>t1、t2 …</code> 按加载顺序</td><td>销售数据.xlsx → <code>t1</code></td></tr>
+<tr><td>二级 · sheet（表）</td><td><code>文件别名_sheet名</code>；中文 sheet 名用 <code>sheet序号</code></td><td><code>t1_sheet1</code>、<code>t1_sheet2</code>、<code>t2_sheet1</code></td></tr>
+<tr><td>三级 · 列（字段）</td><td>拼音首字母前缀（分段用 _ 连接）；同表冲突追加数字；无拼音库时回退 <code>l1、l2</code></td><td>区域 → <code>qy</code>；上半年_金额 → <code>sbn_je</code>；毛利率 → <code>mll</code></td></tr>
+</table>
+<div class="codewrap"><button class="copy">复制</button><pre><span class="cm">-- 别名免引号、免切换输入法；左侧三级树可展开查看对照</span>
+SELECT qy, SUM(TRY_CAST(sbn_je AS DOUBLE)) AS 上半年销售额
+FROM t1_sheet1 GROUP BY qy;
+
+<span class="cm">-- 原中文写法等价（需引号）</span>
+SELECT "区域", SUM("上半年_金额") AS 上半年销售额
+FROM "销售明细" GROUP BY "区域";</pre></div>
+<p>左侧为可折叠三级树：一级文件（带 t 徽标）→ 二级 sheet（带 t1_sheet1 徽标 + 预览）→ 三级列（原名 + 拼音别名 + 类型下拉）。改原列名后别名重新生成。</p>
+</section>
+
+<section id="multi">
+<h2><span class="no">03a</span>多文件与批量上传</h2>
+<ul>
+  <li>选择文件支持一次选多个（multiple），拖拽也可一次拖入多个；逐个解析并<b>累积</b>注册，不会覆盖先前文件。支持 .xlsx / .xlsm / .csv / .tsv。</li>
+  <li>CSV/TSV：上传前弹窗<b>确认分隔符</b>——按文件内容自动打分推荐（候选逗号/Tab/分号/竖线，显示各候选"列数一致性"评分与表头预览），默认勾选推荐项，可改选或输入自定义分隔符，确认后按所选分隔符解析；批量上传时逐个文件确认、一次提交。编码自动探测（utf-8-sig/utf-8/gbk），首行作表头，默认全文本；跳过 zip/XML 解析，同等行数比 xlsx 更快、更省内存。</li>
+  <li>左侧栏底部「资源占用」面板每 10 秒自动刷新：服务进程内存/CPU/线程/运行时长、系统 CPU/内存、DuckDB 引擎占用、每个已加载文件的体积与行数、上传/导出目录磁盘占用。</li>
+  <li>左侧按文件分组展示；每个 sheet 标题带<b>显性别名徽标 t1、t2、t3…</b>（跨文件连续递增），一眼对应 SQL 里的表别名。</li>
+  <li>跨文件可直接 JOIN（所有表在同一库），例如 <code>FROM t1 a JOIN t3 b ON a.product=b.product</code>。</li>
+  <li>表名跨文件重名自动加后缀；别名视图只暴露别名列，原中文名请用原表名（加引号）访问。</li>
+  <li>「清空数据源」一键移除全部已加载文件与表（历史记录保留）。</li>
+  <li>导出"追加为原工作簿新 sheet"以最近一次加载的文件为源。</li>
+</ul>
+</section>
+
+<section id="types">
+<h2><span class="no">03b</span>字段类型与手动调整</h2>
+<p><b>默认所有列按文本（VARCHAR）读取，原样保留单元格内容</b>——包括编码（3092）、占位文字（"暂无"、"-"）等，不做任何自动转数值/转日期，避免误判丢数据。</p>
+<ul>
+  <li>每列右侧有类型下拉：VARCHAR / BIGINT / DOUBLE / DECIMAL(18,4) / DATE / TIMESTAMP / BOOLEAN。改完立即生效，后续 SQL 按该类型计算。</li>
+  <li>「按建议类型转换」：一键采用程序自动推断的建议类型（下拉悬停可看建议）。</li>
+  <li>「全部回到文本」：撤销所有手动类型，回到默认文本。</li>
+  <li>转成数值/日期后，无法转换的单元格（如"暂无"）会置为空值 NULL；回到文本则恢复原文。</li>
+</ul>
+<div class="codewrap"><button class="copy">复制</button><pre><span class="cm">-- 默认文本：编码与"暂无"都原样可见、可过滤</span>
+SELECT * FROM Sheet1 WHERE 对应产收码 = '暂无';
+
+<span class="cm">-- 手动把对应产收码设为 BIGINT 后，才能做数值聚合</span>
+SELECT SUM(对应产收码) FROM Sheet1;
+
+<span class="cm">-- 也可不改类型，直接在 SQL 里临时转换</span>
+SELECT SUM(TRY_CAST(对应产收码 AS BIGINT)) FROM Sheet1;</pre></div>
+</section>
+
+<section id="hist">
+<h2><span class="no">03c</span>历史记录与便捷功能</h2>
+<h3>历史记录（SQL 与自然语言统一留痕）</h3>
+<ul>
+  <li>「历史」页签自动记录每次 SQL 执行与自然语言问数：时间、类型、问题/SQL、行数、耗时、来源文件、成功/失败。</li>
+  <li>过滤：全部 / SQL / 自然语言 / 仅收藏；顶部搜索框按 SQL、问题、文件名模糊匹配。</li>
+  <li>每条支持：<b>再执行</b>（直接重跑该 SQL）、<b>重新提问</b>（自然语言条目）、<b>填入编辑器</b>、<b>收藏/取消</b>（★）、<b>删除</b>；顶部可一键清空（含收藏，需确认）。</li>
+  <li>历史持久化在 <code>data/history.json</code>，只存元信息与结果摘要，不存全量数据；上限 300 条自动滚动。</li>
+</ul>
+<h3>其他便捷功能</h3>
+<ul>
+  <li><b>复制结果</b>：结果区一键复制为制表符分隔文本，可直接粘贴进 Excel。</li>
+  <li><b>预览表</b>：左侧每个工作表标题旁的「预览」按钮，一键 <code>SELECT * … LIMIT 100</code>。</li>
+  <li><b>SQL 格式化</b>：SQL 页「格式化」按钮，美化缩进换行。</li>
+  <li><b>导出格式</b>：导出弹窗可选 Excel(.xlsx) 或 CSV(.csv，UTF-8 BOM，Excel 打开中文不乱码)。</li>
+</ul>
+</section>
+
+<section id="export">
+<h2><span class="no">04</span>导出与回写</h2>
+<ul>
+  <li><b>导出为新文件</b>（默认）：独立 xlsx，含结果 sheet + 「查询说明」页（记录 SQL、口径、行数、时间）。</li>
+  <li><b>追加为原工作簿的新 sheet</b>：先复制一份原工作簿，再在副本里追加结果 sheet。原有 sheet、样式、图表全部保留，<b>原文件不动</b>。</li>
+  <li>结果带表头样式、冻结首行、自动筛选、数字千分位格式。</li>
+  <li>导出文件在 <code>data/exports/</code>，结果区可一键打开所在文件夹。</li>
+</ul>
+<div class="warn">当前版本不提供"覆盖原 sheet"。如确有需要，属于高危操作，需单独开放并强制备份。</div>
+</section>
+
+<section id="basic">
+<h2><span class="no">05</span>基础查询</h2>
+<div class="codewrap"><button class="copy">复制</button><pre><span class="cm">-- 取前 N 行 / 跳过前 N 行</span>
+SELECT * FROM t1 LIMIT 10;
+SELECT * FROM t1 LIMIT 10 OFFSET 20;
+
+<span class="cm">-- 选列 + 起别名（中文别名建议加双引号）</span>
+SELECT region AS 区域, product AS 产品, h1_amount AS 金额 FROM t1;
+
+<span class="cm">-- 去重</span>
+SELECT DISTINCT region FROM t1;
+
+<span class="cm">-- 排序：ASC 升序（默认）/ DESC 降序，可多键</span>
+SELECT * FROM t1 ORDER BY h1_amount DESC, region ASC;
+
+<span class="cm">-- 计算列</span>
+SELECT region, h1_amount + h2_amount AS 全年金额 FROM t1;</pre></div>
+</section>
+
+<section id="filter">
+<h2><span class="no">06</span>过滤与条件</h2>
+<div class="codewrap"><button class="copy">复制</button><pre><span class="cm">-- 比较：=  &lt;&gt;  !=  &gt;  &lt;  &gt;=  &lt;=</span>
+SELECT * FROM t1 WHERE h1_amount &gt;= 50000;
+SELECT * FROM t1 WHERE region &lt;&gt; '华东';
+
+<span class="cm">-- 逻辑组合</span>
+SELECT * FROM t1 WHERE region = '华东' AND h1_amount &gt; 30000;
+SELECT * FROM t1 WHERE region = '华东' OR region = '华南';
+SELECT * FROM t1 WHERE NOT (h1_qty IS NULL);
+
+<span class="cm">-- 集合 / 区间</span>
+SELECT * FROM t1 WHERE region IN ('华东', '华南');
+SELECT * FROM t1 WHERE h1_amount BETWEEN 20000 AND 80000;
+
+<span class="cm">-- 模糊匹配：LIKE 区分大小写，ILIKE 不区分；% 任意串，_ 单字符</span>
+SELECT * FROM t1 WHERE product LIKE 'A%';
+SELECT * FROM t1 WHERE product ILIKE '%型机';
+
+<span class="cm">-- 空值判断（不能用 = NULL）</span>
+SELECT * FROM t1 WHERE h1_qty IS NULL;
+SELECT * FROM t1 WHERE h1_qty IS NOT NULL;</pre></div>
+</section>
+
+<section id="agg">
+<h2><span class="no">07</span>聚合与分组</h2>
+<div class="codewrap"><button class="copy">复制</button><pre><span class="cm">-- 常用聚合：SUM AVG COUNT MIN MAX</span>
+SELECT COUNT(*) AS 行数,
+       SUM(h1_amount) AS 总额,
+       AVG(h1_amount) AS 均值,
+       MIN(h1_amount) AS 最小,
+       MAX(h1_amount) AS 最大
+FROM t1;
+
+<span class="cm">-- 去重计数 / 中位数 / 众数</span>
+SELECT COUNT(DISTINCT region) AS 区域数,
+       median(h1_amount) AS 中位数,
+       mode(product) AS 最常见产品
+FROM t1;
+
+<span class="cm">-- 分组 + 组内过滤（HAVING 作用于聚合结果）</span>
+SELECT region, SUM(h1_amount + h2_amount) AS 全年
+FROM t1
+GROUP BY region
+HAVING SUM(h1_amount + h2_amount) &gt; 300000
+ORDER BY 全年 DESC;
+
+<span class="cm">-- 条件聚合：FILTER 子句</span>
+SELECT region,
+       SUM(h1_amount) FILTER (WHERE product = 'A型机') AS A型金额,
+       SUM(h1_amount) FILTER (WHERE product &lt;&gt; 'A型机') AS 其他金额
+FROM t1 GROUP BY region;
+
+<span class="cm">-- 取每组最大对应的另一列：arg_max / arg_min</span>
+SELECT region, arg_max(product, h1_amount) AS 金额最高产品
+FROM t1 GROUP BY region;
+
+<span class="cm">-- 多级汇总：ROLLUP / CUBE / GROUPING SETS</span>
+SELECT region, product, SUM(h1_amount) AS 金额
+FROM t1 GROUP BY ROLLUP (region, product);</pre></div>
+</section>
+
+<section id="join">
+<h2><span class="no">08</span>多表关联与集合</h2>
+<div class="codewrap"><button class="copy">复制</button><pre><span class="cm">-- INNER JOIN：两表都有的才保留</span>
+SELECT a.region, a.annual_target, b.全年
+FROM t2 a
+JOIN (SELECT region, SUM(h1_amount + h2_amount) AS 全年 FROM t1 GROUP BY 1) b
+  ON a.region = b.region;
+
+<span class="cm">-- 同名列可用 USING 简写</span>
+SELECT * FROM t2 JOIN t1 USING (region);
+
+<span class="cm">-- LEFT JOIN：左表全保留，右表无匹配补 NULL</span>
+SELECT a.region, a.annual_target, b.全年
+FROM t2 a
+LEFT JOIN (SELECT region, SUM(h1_amount + h2_amount) AS 全年 FROM t1 GROUP BY 1) b
+  USING (region);
+
+<span class="cm">-- RIGHT / FULL JOIN 同理；CROSS JOIN 为笛卡尔积（慎用）</span>
+
+<span class="cm">-- 纵向合并：UNION 去重，UNION ALL 保留重复（更快）</span>
+SELECT region, h1_amount AS 金额, '上半年' AS 期间 FROM t1
+UNION ALL
+SELECT region, h2_amount, '下半年' FROM t1;
+
+<span class="cm">-- 交集 / 差集</span>
+SELECT region FROM t1 INTERSECT SELECT region FROM t2;
+SELECT region FROM t2 EXCEPT SELECT region FROM t1;</pre></div>
+<div class="note">跨工作簿：再上传一个文件即可，所有已注册表都在同一个库里，可直接 JOIN。</div>
+</section>
+
+<section id="cte">
+<h2><span class="no">09</span>子查询与 CTE</h2>
+<div class="codewrap"><button class="copy">复制</button><pre><span class="cm">-- WITH（CTE）：把复杂查询拆成命名步骤，可读性最好</span>
+WITH 销售汇总 AS (
+  SELECT region, SUM(h1_amount + h2_amount) AS 全年
+  FROM t1 GROUP BY region
+)
+SELECT a.region, a.annual_target, b.全年,
+       ROUND(b.全年 * 100.0 / a.annual_target, 1) AS 达成率
+FROM t2 a JOIN 销售汇总 b USING (region)
+ORDER BY 达成率 DESC;
+
+<span class="cm">-- 标量子查询 / IN 子查询 / EXISTS</span>
+SELECT * FROM t1
+WHERE h1_amount &gt; (SELECT AVG(h1_amount) FROM t1);
+
+SELECT * FROM t2
+WHERE region IN (SELECT region FROM t1 WHERE h1_amount &gt; 80000);
+
+SELECT * FROM t2 a
+WHERE EXISTS (SELECT 1 FROM t1 b WHERE b.region = a.region);</pre></div>
+</section>
+
+<section id="time">
+<h2><span class="no">10</span>时间函数</h2>
+<p>日期列被识别为 <code>DATE</code>/<code>TIMESTAMP</code> 后即可使用。文本日期可先用 <code>strptime</code> 或 <code>CAST</code> 转换。</p>
+<table>
+<tr><th style="width:34%">函数</th><th>作用</th></tr>
+<tr><td><code>current_date</code> / <code>current_timestamp</code> / <code>now()</code></td><td>当前日期 / 当前时间</td></tr>
+<tr><td><code>date_trunc('month', d)</code></td><td>截断到月/年/季/周/日，返回该周期起点</td></tr>
+<tr><td><code>date_part('year', d)</code> / <code>extract(year from d)</code></td><td>取年/月/日/季/周/时/分/秒</td></tr>
+<tr><td><code>year(d)</code> <code>month(d)</code> <code>day(d)</code> <code>quarter(d)</code></td><td>取部分的快捷写法</td></tr>
+<tr><td><code>date_diff('day', a, b)</code></td><td>两日期差（单位可选 day/month/year/hour…）</td></tr>
+<tr><td><code>d + INTERVAL 7 DAY</code> / <code>date_add(d, INTERVAL 7 DAY)</code></td><td>日期加减</td></tr>
+<tr><td><code>strftime(d, '%Y-%m')</code></td><td>日期 → 文本</td></tr>
+<tr><td><code>strptime(s, '%Y年%m月%d日')</code></td><td>文本 → 日期</td></tr>
+<tr><td><code>last_day(d)</code> / <code>make_date(y, m, d)</code></td><td>月末 / 构造日期</td></tr>
+</table>
+<div class="codewrap"><button class="copy">复制</button><pre><span class="cm">-- 按月汇总（签约日期截断到月）</span>
+SELECT date_trunc('month', sign_date) AS 月份,
+       SUM(h1_amount) AS 金额
+FROM t1 GROUP BY 1 ORDER BY 1;
+
+<span class="cm">-- 取年月文本 / 取年份</span>
+SELECT strftime(sign_date, '%Y-%m') AS 年月, year(sign_date) AS 年 FROM t1;
+
+<span class="cm">-- 距今天数 / 加减日期</span>
+SELECT sign_date,
+       date_diff('day', sign_date, current_date) AS 距今天数,
+       sign_date + INTERVAL 30 DAY AS 加30天
+FROM t1;
+
+<span class="cm">-- 中文文本日期转真日期</span>
+SELECT strptime('2024年3月15日', '%Y年%m月%d日') AS 真日期;
+
+<span class="cm">-- 近 90 天 / 上个月（自然月）</span>
+SELECT * FROM t1 WHERE sign_date &gt;= current_date - INTERVAL 90 DAY;
+SELECT * FROM t1
+WHERE sign_date &gt;= date_trunc('month', current_date) - INTERVAL 1 MONTH
+  AND sign_date &lt;  date_trunc('month', current_date);</pre></div>
+</section>
+
+<section id="str">
+<h2><span class="no">11</span>字符串函数</h2>
+<table>
+<tr><th style="width:38%">函数</th><th>作用</th></tr>
+<tr><td><code>concat(a, b, …)</code> / <code>a || b</code></td><td>拼接（|| 遇 NULL 结果为 NULL，concat 忽略 NULL）</td></tr>
+<tr><td><code>concat_ws('-', a, b)</code></td><td>带分隔符拼接，自动跳过 NULL</td></tr>
+<tr><td><code>substr(s, start, len)</code> / <code>left(s,n)</code> / <code>right(s,n)</code></td><td>截取（start 从 1 起）</td></tr>
+<tr><td><code>upper(s)</code> / <code>lower(s)</code></td><td>大小写</td></tr>
+<tr><td><code>trim(s)</code> / <code>ltrim</code> / <code>rtrim</code></td><td>去空格</td></tr>
+<tr><td><code>length(s)</code></td><td>字符数</td></tr>
+<tr><td><code>replace(s, a, b)</code></td><td>替换子串</td></tr>
+<tr><td><code>regexp_replace(s, pat, rep)</code></td><td>正则替换</td></tr>
+<tr><td><code>regexp_extract(s, pat, group)</code></td><td>正则提取</td></tr>
+<tr><td><code>split_part(s, '-', 2)</code></td><td>按分隔符取第 n 段</td></tr>
+<tr><td><code>string_agg(x, ',')</code></td><td>组内拼成一个字符串</td></tr>
+<tr><td><code>contains(s, x)</code> / <code>starts_with</code> / <code>ends_with</code></td><td>包含 / 前缀 / 后缀判断</td></tr>
+<tr><td><code>lpad(s, n, '0')</code> / <code>rpad</code></td><td>补位</td></tr>
+<tr><td><code>reverse(s)</code></td><td>反转</td></tr>
+</table>
+<div class="codewrap"><button class="copy">复制</button><pre><span class="cm">-- 列拼接：三种写法</span>
+SELECT concat(region, '-', product) AS 组合 FROM t1;
+SELECT region || '-' || product AS 组合 FROM t1;
+SELECT concat_ws('_', region, product) AS 组合 FROM t1;
+
+<span class="cm">-- 截取 / 大小写 / 去空格 / 替换</span>
+SELECT substr(product, 1, 1) AS 首字符,
+       upper(product) AS 大写,
+       trim('  华东  ') AS 去空格,
+       replace(product, '型机', '系列') AS 改名
+FROM t1;
+
+<span class="cm">-- 正则：去掉所有非数字 / 提取数字</span>
+SELECT regexp_replace('订单A123号', '[^0-9]', '', 'g') AS 只剩数字;
+SELECT regexp_extract('订单A123号', '([0-9]+)', 1) AS 提取数字;
+
+<span class="cm">-- 组内拼接：每个区域有哪些产品</span>
+SELECT region, string_agg(DISTINCT product, '、') AS 产品清单
+FROM t1 GROUP BY region;
+
+<span class="cm">-- 包含判断 / 补零编号</span>
+SELECT * FROM t1 WHERE contains(product, 'A');
+SELECT lpad('123', 6, '0') AS 编号;</pre></div>
+</section>
+
+<section id="num">
+<h2><span class="no">12</span>数值函数</h2>
+<div class="codewrap"><button class="copy">复制</button><pre>SELECT round(h1_amount, 2) AS 保留两位,
+       round(h1_amount, -3) AS 取整到千,
+       floor(h1_amount) AS 向下, ceil(h1_amount) AS 向上,
+       abs(-5) AS 绝对值,
+       power(2, 10) AS 幂, sqrt(16) AS 开方,
+       h1_qty % 7 AS 取余,
+       greatest(h1_amount, h2_amount) AS 两半年取大,
+       least(h1_amount, h2_amount) AS 两半年取小
+FROM t1;
+
+<span class="cm">-- 百分比 / 占比</span>
+SELECT region,
+       ROUND(SUM(h1_amount) * 100.0 / SUM(SUM(h1_amount)) OVER (), 2) AS 占比百分比
+FROM t1 GROUP BY region;</pre></div>
+</section>
+
+<section id="cond">
+<h2><span class="no">13</span>条件与空值</h2>
+<div class="codewrap"><button class="copy">复制</button><pre><span class="cm">-- CASE WHEN：分档 / 打标签</span>
+SELECT region, h1_amount,
+       CASE WHEN h1_amount &gt;= 80000 THEN '高'
+            WHEN h1_amount &gt;= 40000 THEN '中'
+            ELSE '低' END AS 档位
+FROM t1;
+
+<span class="cm">-- 空值兜底：coalesce 取第一个非空；nullif 相等则置空</span>
+SELECT coalesce(h1_qty, 0) AS 数量兜底,
+       nullif(h1_qty, 0) AS 零转空
+FROM t1;
+
+<span class="cm">-- 条件计数 / 条件求和的两种写法</span>
+SELECT COUNT(*) FILTER (WHERE h1_amount &gt; 50000) AS 大单数,
+       SUM(CASE WHEN h1_amount &gt; 50000 THEN 1 ELSE 0 END) AS 大单数2
+FROM t1;</pre></div>
+</section>
+
+<section id="cast">
+<h2><span class="no">14</span>类型转换</h2>
+<div class="codewrap"><button class="copy">复制</button><pre><span class="cm">-- CAST：失败报错；TRY_CAST：失败返回 NULL（推荐用于脏数据）</span>
+SELECT CAST('123' AS INTEGER) AS 转整数;
+SELECT TRY_CAST('abc' AS INTEGER) AS 转不了给空;
+SELECT CAST(h1_amount AS VARCHAR) AS 金额转文本 FROM t1;
+
+<span class="cm">-- :: 简写</span>
+SELECT h1_amount::VARCHAR, '2024-03-15'::DATE;
+
+<span class="cm">-- 常用目标类型：INTEGER BIGINT DOUBLE DECIMAL(18,4) VARCHAR DATE TIMESTAMP BOOLEAN</span></pre></div>
+</section>
+
+<section id="win">
+<h2><span class="no">15</span>窗口函数</h2>
+<p>不折叠行，在每行上叠加"组内统计/排名/前后行"。语法：<code>函数() OVER (PARTITION BY 分组 ORDER BY 排序)</code>。</p>
+<div class="codewrap"><button class="copy">复制</button><pre><span class="cm">-- 组内排名 / 行号 / 稠密排名</span>
+SELECT region, product, h1_amount,
+       row_number() OVER (PARTITION BY region ORDER BY h1_amount DESC) AS 序号,
+       rank()       OVER (PARTITION BY region ORDER BY h1_amount DESC) AS 排名,
+       dense_rank() OVER (PARTITION BY region ORDER BY h1_amount DESC) AS 稠密排名
+FROM t1;
+
+<span class="cm">-- 每行附带组内合计 / 均值（明细 + 汇总同屏）</span>
+SELECT region, product, h1_amount,
+       SUM(h1_amount) OVER (PARTITION BY region) AS 区域合计,
+       AVG(h1_amount) OVER (PARTITION BY region) AS 区域均值
+FROM t1;
+
+<span class="cm">-- 累计求和（按日期滚动）</span>
+SELECT sign_date, h1_amount,
+       SUM(h1_amount) OVER (ORDER BY sign_date
+                            ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) AS 累计
+FROM t1;
+
+<span class="cm">-- 上一行 / 下一行：环比</span>
+SELECT sign_date, h1_amount,
+       lag(h1_amount)  OVER (ORDER BY sign_date) AS 上一行,
+       lead(h1_amount) OVER (ORDER BY sign_date) AS 下一行
+FROM t1;
+
+<span class="cm">-- 分桶</span>
+SELECT product, h1_amount, ntile(4) OVER (ORDER BY h1_amount) AS 四分位 FROM t1;</pre></div>
+</section>
+
+<section id="pivot">
+<h2><span class="no">16</span>行列转换（PIVOT / UNPIVOT）</h2>
+<div class="codewrap"><button class="copy">复制</button><pre><span class="cm">-- 行转列：每个区域一行，各产品金额成列（等价于透视表）</span>
+PIVOT (SELECT region, product, h1_amount FROM t1)
+ON product
+USING sum(h1_amount)
+GROUP BY region;
+
+<span class="cm">-- 列转行：把上半年/下半年两列拆成"期间+金额"两列</span>
+UNPIVOT (SELECT region, h1_amount, h2_amount FROM t1)
+ON h1_amount, h2_amount
+INTO NAME 期间 VALUE 金额;</pre></div>
+</section>
+
+<section id="adv">
+<h2><span class="no">17</span>其他高级</h2>
+<div class="codewrap"><button class="copy">复制</button><pre><span class="cm">-- QUALIFY：直接对窗口结果过滤（取每组 Top1 最简写法）</span>
+SELECT region, product, h1_amount
+FROM t1
+QUALIFY row_number() OVER (PARTITION BY region ORDER BY h1_amount DESC) = 1;
+
+<span class="cm">-- 聚合成列表 / 取首末值</span>
+SELECT region, list(product) AS 产品列表,
+       first_value(product) OVER (PARTITION BY region ORDER BY h1_amount DESC) AS 头部产品
+FROM t1 GROUP BY region;
+
+<span class="cm">-- 随机抽样</span>
+SELECT * FROM t1 USING SAMPLE 5 ROWS;
+
+<span class="cm">-- 字符串格式化</span>
+SELECT format('{} 的 {} 金额 {:,.2f}', region, product, h1_amount) AS 描述 FROM t1;</pre></div>
+</section>
+
+<section id="pipeline">
+<h2><span class="no">17a</span>执行链路：SQL 由谁执行</h2>
+<p><b>本程序不会把 SQL 翻译成 Python 去逐行操作文件/数据。</b>所有 SQL 计算（过滤、JOIN、聚合、窗口、函数）由嵌入式 <b>DuckDB（C++ 引擎）原生执行</b>；Python 只承担"读文件、清洗、注册数据、安全校验、取结果、写文件"等编排与 IO。不存在"SQL → Python 循环"的中间翻译层。</p>
+<div class="pipe">
+  <div class="pbox py"><b>Excel 文件</b><span>openpyxl 读结构/合并表头/清洗</span></div>
+  <span class="parrow">→</span>
+  <div class="pbox py"><b>内存二维表</b><span>类型推断（默认文本）</span></div>
+  <span class="parrow">→</span>
+  <div class="pbox db"><b>DuckDB 表/别名视图</b><span>CREATE TABLE / CREATE VIEW 注册</span></div>
+  <span class="parrow">→</span>
+  <div class="pbox py"><b>安全校验</b><span>sqlglot AST 白名单（Python）</span></div>
+  <span class="parrow">→</span>
+  <div class="pbox db"><b>DuckDB C++ 执行</b><span>解析→优化→向量化执行 SQL 原文</span></div>
+  <span class="parrow">→</span>
+  <div class="pbox py"><b>结果取回/导出</b><span>fetch + openpyxl/csv 写文件</span></div>
+</div>
+<table>
+<tr><th style="width:34%">环节</th><th style="width:22%">执行者</th><th>说明</th></tr>
+<tr><td>读 Excel / 表头识别 / 脏值清洗</td><td>Python · openpyxl</td><td>唯一"操作文件"的读取环节</td></tr>
+<tr><td>类型推断 / 默认文本 / 手动改类型</td><td>Python</td><td>决定注册进引擎的列类型</td></tr>
+<tr><td>别名视图（t1_sheet1 / qy）</td><td>DuckDB SQL</td><td>CREATE VIEW 由引擎维护</td></tr>
+<tr><td>SQL 安全校验 / 格式化</td><td>Python · sqlglot</td><td>AST 白名单 / pretty 重排，不执行计算</td></tr>
+<tr><td>SQL 计算（JOIN/聚合/窗口/函数）</td><td><b>DuckDB C++</b></td><td>原生执行计划、向量化；非 Python 逐行</td></tr>
+<tr><td>结果取回 / 导出 xlsx·csv</td><td>Python</td><td>fetch 后 openpyxl/csv 写文件</td></tr>
+<tr><td>历史 / 补全 / 搜索 / 上传编排</td><td>Python</td><td>UI 与持久化逻辑</td></tr>
+</table>
+<p>因此下节"底层实现"各条描述的是 <b>DuckDB 引擎内部语义</b>（哈希聚合、向量化、RE2 正则、窗口帧等），即 SQL 真正被执行的方式；蓝边=Python 环节、绿边=DuckDB 环节。</p>
+</section>
+
+<section id="impl">
+<h2><span class="no">17b</span>底层实现与转换逻辑</h2>
+<p>以下按函数/工具展开说明其在 <b>DuckDB 引擎（C++）</b>内的转换与实现方式，默认折叠，按需点开。SQL 不被转成 Python，执行链路见上节。</p>
+
+<details class="impl"><summary>COUNT / SUM / AVG / MIN / MAX</summary><div class="body">
+<p><code>COUNT(*)</code> 计物理行数（含 NULL 行）；<code>COUNT(col)</code> 只计该列非 NULL 值；<code>COUNT(DISTINCT col)</code> 先去重再计。结果列名默认 <code>count_star()</code> 等。</p>
+<p><code>SUM/AVG/MIN/MAX</code> 自动忽略 NULL；<code>AVG = SUM / COUNT(非NULL)</code>。全 NULL 时 SUM/AVG 返回 NULL 而非 0。</p>
+<p>实现：DuckDB 向量化哈希聚合；DECIMAL 列累加保持定点精度，DOUBLE 为 IEEE754 浮点（可能有末位误差）。</p>
+</div></details>
+
+<details class="impl"><summary>GROUP BY / HAVING / FILTER / ROLLUP</summary><div class="body">
+<p><code>GROUP BY</code> 按分组键哈希分桶后逐桶聚合；<code>HAVING</code> 在聚合完成后过滤组（WHERE 在聚合前过滤行）。</p>
+<p><code>SUM(x) FILTER (WHERE …)</code> 等价于条件聚合，只累加满足条件的行。</p>
+<p><code>ROLLUP/CUBE/GROUPING SETS</code> 在一次扫描中产出多级小计/合计行（额外分组组合）。</p>
+</div></details>
+
+<details class="impl"><summary>date_trunc / date_part / year…</summary><div class="body">
+<p>DATE/TIMESTAMP 内部以整数存储（天数 / 微秒）。<code>date_trunc('month', d)</code> 把低于月的字段清零返回周期起点；<code>date_part/extract/year/month…</code> 从内部表示拆解对应字段。</p>
+<p>Excel 日期序列号以 1899-12-30 为 epoch 换算成 DATE；文本日期先经 strptime/CAST 转为真日期再参与运算。</p>
+</div></details>
+
+<details class="impl"><summary>strftime / strptime / date_diff / INTERVAL</summary><div class="body">
+<p><code>strftime(d, fmt)</code> 按格式串把内部日期序列化为文本；<code>strptime(s, fmt)</code> 反解析文本为 TIMESTAMP（%Y %m %d %H %M %S 等占位符）。</p>
+<p><code>date_diff(unit, a, b)</code> 按单位做日历差（day 为天数差，month 为月数差）。</p>
+<p><code>d + INTERVAL n DAY/MONTH</code> 按日历规则加减（月加对齐到目标月，日加按天数）。</p>
+</div></details>
+
+<details class="impl"><summary>concat / || / concat_ws</summary><div class="body">
+<p><code>concat(a,b,…)</code> 忽略 NULL 参数；<code>a || b</code> 任一为 NULL 则整体 NULL；<code>concat_ws(sep,…)</code> 用分隔符连接并跳过 NULL。</p>
+<p>实现：字符串拼接算子，非数值自动转 VARCHAR。</p>
+</div></details>
+
+<details class="impl"><summary>substr / left / right / replace / regexp_*</summary><div class="body">
+<p><code>substr(s,start,len)</code> 按<b>字符</b>（非字节）从 1 起截取；left/right 为前后 n 字符。</p>
+<p><code>replace</code> 字面子串替换；<code>regexp_replace/regexp_extract</code> 走 RE2 正则引擎（extract 第三参为捕获组号）。</p>
+</div></details>
+
+<details class="impl"><summary>string_agg / split_part / list</summary><div class="body">
+<p><code>string_agg(x, sep)</code> 组内把多行拼成一个字符串（可加 DISTINCT/ORDER）；<code>list(x)</code> 组内聚合成数组。</p>
+<p><code>split_part(s, sep, n)</code> 按分隔符切分取第 n 段（从 1 起）。</p>
+</div></details>
+
+<details class="impl"><summary>round / floor / ceil / DECIMAL</summary><div class="body">
+<p><code>round(x,n)</code> 四舍五入到 n 位（n 负数表示整数位）；floor/ceil 向下/向上取整。</p>
+<p>金额建议 DECIMAL(18,4) 定点存储避免浮点误差；DOUBLE 适合科学计算但不保证末位精确。</p>
+</div></details>
+
+<details class="impl"><summary>CASE / coalesce / nullif</summary><div class="body">
+<p><code>CASE WHEN</code> 短路求值，命中即返回；<code>coalesce(a,b,…)</code> 返回第一个非 NULL；<code>nullif(a,b)</code> 当 a=b 返回 NULL 否则 a。</p>
+</div></details>
+
+<details class="impl"><summary>CAST / TRY_CAST / ::</summary><div class="body">
+<p><code>CAST(x AS T)</code> 转换失败抛错；<code>TRY_CAST</code> 失败返回 NULL（脏数据推荐）。<code>x::T</code> 为 CAST 简写。</p>
+<p>VARCHAR→数值去空白后解析；→DATE/TIMESTAMP 按 ISO 及常见格式；无法解析即失败/NULL。</p>
+</div></details>
+
+<details class="impl"><summary>窗口函数 OVER / PARTITION / 帧</summary><div class="body">
+<p><code>OVER</code> 不折叠行，在每行叠加组内计算；PARTITION 分组、ORDER 排序。</p>
+<p><code>row_number</code> 连续序号；<code>rank</code> 并列跳号；<code>dense_rank</code> 并列不跳号；lag/lead 取前/后行。</p>
+<p>默认帧为 RANGE UNBOUNDED PRECEDING→CURRENT ROW；显式 <code>ROWS BETWEEN …</code> 为物理行帧（累计求和常用）。</p>
+</div></details>
+
+<details class="impl"><summary>PIVOT / UNPIVOT</summary><div class="body">
+<p><code>PIVOT … ON col USING agg</code> 把 ON 列的 distinct 值旋转成列、按 USING 聚合；<code>UNPIVOT … INTO NAME n VALUE v</code> 逆操作把多列拆成 (列名, 值) 行。</p>
+</div></details>
+
+<details class="impl"><summary>JOIN / UNION / USING</summary><div class="body">
+<p>INNER 只留匹配；LEFT/RIGHT 保留左/右全量补 NULL；FULL 两侧全留。<code>USING(col)</code> 按同名列连接并合并该列。</p>
+<p>实现多为哈希连接；<code>UNION</code> 去重（隐含排序/哈希），<code>UNION ALL</code> 直接拼接更快。</p>
+</div></details>
+
+<details class="impl"><summary>WHERE / LIKE / IS NULL / LIMIT</summary><div class="body">
+<p>WHERE 行级过滤；<code>LIKE</code> 区分大小写、<code>ILIKE</code> 不区分（% 任意串、_ 单字符）；NULL 比较恒为 unknown，判空必须 <code>IS NULL</code>。</p>
+<p><code>LIMIT/OFFSET</code> 在排序后截断；DISTINCT 对投影结果去重。</p>
+</div></details>
+
+<details class="impl"><summary>WITH / 子查询 / QUALIFY / SAMPLE</summary><div class="body">
+<p><code>WITH</code> 命名子查询（CTE）提升可读性，引擎内联或物化；标量/IN/EXISTS 子查询按需执行。</p>
+<p><code>QUALIFY</code> 直接对窗口函数结果过滤（取每组 Top1 最简）；<code>USING SAMPLE n ROWS</code> 随机抽样。</p>
+</div></details>
+
+<details class="impl"><summary>工具：解析 / 类型 / 别名</summary><div class="body">
+<p>解析：openpyxl 读合并单元格/隐藏行列/number_format；表头带打分识别 + 合并展平；剔除标题/合计/空行。</p>
+<p>类型：默认 VARCHAR 保留原文；手动改类型后按 TRY_CAST 转换，不可转换置 NULL。</p>
+<p>别名：以 <code>CREATE VIEW 别名 AS SELECT 原列 AS 别名 …</code> 注册，故别名视图只暴露别名列；原中文名查原表加引号。列别名=拼音首字母（pypinyin），同表冲突加数字。</p>
+</div></details>
+
+<details class="impl"><summary>工具：安全 / 导出 / 历史 / 格式化 / 补全 / 搜索</summary><div class="body">
+<p>安全：sqlglot 解析 AST，仅放行查询类语句与白名单函数；内存/超时/行数护栏。</p>
+<p>导出：openpyxl 写新簿或复制原簿追加 sheet；CSV 用 UTF-8 BOM；附查询说明页。</p>
+<p>历史：data/history.json 存元信息与结果摘要（不存全量），上限 300 滚动。</p>
+<p>格式化：sqlglot transpile(pretty=True) 重排缩进。补全：前缀匹配候选池（表/列/函数/关键字）。搜索：文本节点包裹 mark 高亮 + ↑↓ 跳转计数。</p>
+</div></details>
+</section>
+
+<section id="perf">
+<h2><span class="no">17c</span>性能与资源评估（处理时长 / 等待时间参考）</h2>
+<p>下表为<b>本机实测</b>（8 列混合类型、openpyxl 全量解析、DuckDB 内存库）与按实测斜率的<b>外推</b>值，供评估等待时间。实测环境为普通办公机、单进程；机器负载高时会更慢。<b>解析（读 Excel）是主要等待来源</b>，注册与查询都很快。</p>
+
+<h3>① 按行数量级（8 列）</h3>
+<table>
+<tr><th>行数</th><th>文件约</th><th>解析 scan</th><th>Python 峰值内存</th><th>注册 reg</th><th>查询(典型)</th><th>导出 xlsx</th><th>导出 csv</th><th>来源</th></tr>
+<tr><td>1,000</td><td>0.1MB</td><td>~1.2s</td><td>~4MB</td><td>~1.6s(冷启动)</td><td>3–8ms</td><td>~0.2s</td><td>~0.01s</td><td>实测</td></tr>
+<tr><td>5,000</td><td>0.2MB</td><td>~6s</td><td>~18MB</td><td>~0.05s</td><td>3–15ms</td><td>~1s</td><td>~0.02s</td><td>实测</td></tr>
+<tr><td>20,000</td><td>0.9MB</td><td>~24s</td><td>~73MB</td><td>~0.2s</td><td>3–12ms</td><td>~3.5s</td><td>~0.08s</td><td>实测</td></tr>
+<tr><td>50,000</td><td>2.3MB</td><td>~60s</td><td>~189MB</td><td>~0.4s</td><td>3–17ms</td><td>~9s</td><td>~0.24s</td><td>实测</td></tr>
+<tr><td>100,000</td><td>4.6MB</td><td>~121s</td><td>~378MB</td><td>~0.9s</td><td>3–28ms</td><td>~16s</td><td>~0.4s</td><td>实测</td></tr>
+<tr><td>200,000(上限)</td><td>~9MB</td><td>~240s</td><td>~760MB</td><td>~2s</td><td>20–80ms</td><td>~34s</td><td>~1s</td><td>外推</td></tr>
+<tr><td>&gt;200,000</td><td>—</td><td colspan="6">单 sheet 默认只读前 20 万行（config.MAX_SCAN_ROWS），超出部分不读；建议拆分文件</td><td>限制</td></tr>
+</table>
+<p>拟合公式（实测回归）：解析 ≈ <b>行数 × (0.6 + 0.075 × 列数) ms</b>；500 字符级长文本另加 ≈0.4ms/行。Python 峰值 ≈ <b>3.8 KB/行</b>（8 列短文本）；导出 xlsx ≈ <b>0.16 ms/行</b>；csv ≈ <b>0.004 ms/行</b>；注册 ≈ <b>0.01 ms/行</b>。</p>
+
+<h3>② 按文件体积量级</h3>
+<table>
+<tr><th>体积</th><th>典型构成</th><th>预期等待</th><th>建议</th></tr>
+<tr><td>&lt;1MB</td><td>≤2 万行普通表</td><td>秒级（&lt;30s）</td><td>直接用</td></tr>
+<tr><td>1–10MB</td><td>2–20 万行</td><td>0.5–4 分钟（解析主导）</td><td>可用；耐心等解析</td></tr>
+<tr><td>10–50MB</td><td>20 万行+长文本/多 sheet/重样式</td><td>数分钟；可能触 20 万行截断</td><td>拆 sheet/拆文件；去多余样式</td></tr>
+<tr><td>50–100MB</td><td>百万行级或大量长文本/图片样式</td><td>不建议整文件处理</td><td>先拆分或转 CSV/parquet 再导入；100MB 全量远超单 sheet 上限</td></tr>
+<tr><td>&gt;100MB / &gt;300MB</td><td>—</td><td>300MB 为上传硬限制</td><td>必须拆分</td></tr>
+</table>
+
+<h3>③ 按列数量级（2 万行基准）</h3>
+<table>
+<tr><th>列数</th><th>单元格数</th><th>解析约</th><th>内存约</th><th>说明</th></tr>
+<tr><td>8</td><td>16 万</td><td>~24s</td><td>~73MB</td><td>实测基准</td></tr>
+<tr><td>20</td><td>40 万</td><td>~42s</td><td>~180MB</td><td>外推（公式）</td></tr>
+<tr><td>40</td><td>80 万</td><td>~72s</td><td>~360MB</td><td>实测</td></tr>
+<tr><td>120(上限)</td><td>240 万</td><td>~192s</td><td>~1GB+</td><td>外推；列上限 120，超出截断</td></tr>
+</table>
+<p>解析耗时与内存随 <b>行数×列数</b> 增长，但含每行固定开销，故宽表增幅低于纯单元格比例（实测 8→40 列约 3 倍而非 5 倍）。</p>
+
+<h3>④ 大字段 / 长文本</h3>
+<table>
+<tr><th>情形</th><th>影响</th><th>建议</th></tr>
+<tr><td>短文本（&lt;50 字符）</td><td>基准水平</td><td>—</td></tr>
+<tr><td>中长文本（50–500 字符）</td><td>实测 500 字符×2 万行：解析 ~32s、峰值 ~91MB、导出 xlsx ~8s（短文本同规模为 24s/73MB/3.5s）</td><td>只保留需要的列</td></tr>
+<tr><td>超长文本（&gt;500 字符/JSON/日志）</td><td>解析显著变慢、内存激增；导出 xlsx 单格 32767 字符截断</td><td>先裁剪/抽字段再导入</td></tr>
+<tr><td>含图片/图表/重样式</td><td>体积大但单元格少；解析仍按单元格计，体积主要影响上传</td><td>另存为纯数据 xlsx</td></tr>
+</table>
+
+<h3>⑤ 数据类型的影响</h3>
+<table>
+<tr><th>类型</th><th>解析/注册</th><th>查询</th><th>说明</th></tr>
+<tr><td>VARCHAR(默认)</td><td>最快、最省（不转换）</td><td>文本比较快；数值比较需 TRY_CAST</td><td>保原文（含"暂无"/编码）</td></tr>
+<tr><td>BIGINT/DOUBLE</td><td>注册时 TRY_CAST 略增 reg</td><td>聚合/排序最快</td><td>手动改类型后享受</td></tr>
+<tr><td>DECIMAL(18,4)</td><td>同数值</td><td>聚合保精度、略慢于 DOUBLE</td><td>金额推荐</td></tr>
+<tr><td>DATE/TIMESTAMP</td><td>需解析日期格式</td><td>时间函数快</td><td>文本日期先 strptime</td></tr>
+</table>
+
+<h3>⑥ 查询类型耗时（DuckDB 引擎，注册完成后）</h3>
+<table>
+<tr><th>查询</th><th>≤5 万行</th><th>10–20 万行</th><th>百万行(外推)</th></tr>
+<tr><td>count / 简单过滤</td><td>&lt;20ms</td><td>&lt;50ms</td><td>0.05–0.2s</td></tr>
+<tr><td>GROUP BY 聚合</td><td>&lt;20ms</td><td>&lt;80ms</td><td>0.1–0.5s</td></tr>
+<tr><td>JOIN(等值)</td><td>&lt;20ms</td><td>&lt;100ms</td><td>0.2–1s</td></tr>
+<tr><td>窗口函数</td><td>&lt;20ms</td><td>&lt;150ms</td><td>0.3–1.5s</td></tr>
+<tr><td>PIVOT/UNPIVOT</td><td>&lt;50ms</td><td>&lt;200ms</td><td>0.5–2s</td></tr>
+</table>
+<p>查询本身几乎不构成等待；<b>等待主要在首次解析</b>。同一会话内重复查询不再解析。</p>
+
+<h3>⑦ 内存与硬限制</h3>
+<ul>
+  <li>Python 解析峰值 ≈ 3.8 KB/行（8 列）；流式 read_only 读值 + 注册后释放行数据，常驻内存显著降低；DuckDB 另占一份列存内存。</li>
+  <li>硬限制：上传 ≤300MB；单 sheet 读 ≤20 万行；列 ≤120；预览 1000 行；导出 ≤50 万行；SQL 超时 90s；DuckDB memory_limit 2GB。</li>
+  <li><b>超内存会怎样</b>：DuckDB 超过 memory_limit 时自动<b>落盘 spill</b>（temp_directory=data/cache/duckdb_tmp），变慢但不中断；若磁盘仍不足则返回错误、<b>服务不崩</b>。Python 解析 OOM 则该次上传报错、服务不崩。<b>无自动分批</b>；>20 万行只读前 20 万行，超大文件建议拆分。</li>
+  <li>估算公式：等待 ≈ 行数×(0.6+0.075×列数)ms（解析）+ 导出行数×0.16ms（xlsx）；内存 ≈ 行数×3.8KB×(列数/8)×2.5（含 DuckDB 一份）。</li>
+  <li>提速建议：拆大文件、删无关列/长文本、去重样式、优先 CSV 导出、复用会话（不重复上传）。</li>
+</ul>
+</section>
+
+<section id="safe">
+<h2><span class="no">18</span>安全限制</h2>
+<ul>
+  <li><b>只读</b>：仅放行 SELECT / WITH / UNION / PIVOT 等查询类语句；INSERT、UPDATE、DELETE、DROP、CREATE、COPY、ATTACH 一律拦截。</li>
+  <li><b>禁文件/进程函数</b>：read_csv、read_parquet、read_xlsx、glob、install、load 等被拦截，SQL 无法读你磁盘上的其他文件。</li>
+  <li><b>资源护栏</b>：内存上限、线程上限、查询超时（默认 90 秒）、预览 1000 行、导出上限 50 万行。</li>
+  <li><b>原文件只读</b>：程序不写你的源文件；"追加 sheet"也是先复制再追加。</li>
+  <li><b>LLM 只见结构</b>：自然语言模式只把列名/类型/常见取值/少量样例发给模型，不发整表数据。</li>
+</ul>
+</section>
+
+<section id="faq">
+<h2><span class="no">19</span>常见问题</h2>
+<h3>公式列读出来是空的？</h3>
+<p>程序读的是公式的<b>缓存值</b>。如果文件从未在 Excel 里打开计算过，缓存为空。请先在 Excel 中打开并保存一次再上传。</p>
+<h3>中文列名一定要加引号吗？</h3>
+<p>用原中文名要加双引号；用自动生成的 ASCII 别名（如 <code>region</code>、<code>h1_amount</code>）则不用。推荐用别名。</p>
+<h3>表头识别错了怎么办？</h3>
+<p>当前可在左侧点击列名改名。若表头行本身识别错（如把数据行当表头），接口已支持指定表头行/数据区（<code>/api/apply</code>），界面化指定在后续版本开放；也可先把该 sheet 整理成"首行表头"再上传。</p>
+<h3>自然语言提问没反应？</h3>
+<p>需在「设置」里配置模型接口（Base URL / API Key / 模型名）并测试连接。未配置时该功能关闭，手写 SQL 不受影响。</p>
+<h3>支持 .xls / 加密文件吗？</h3>
+<p>不支持旧版 .xls（请另存为 .xlsx）；加密文件会直接拒绝。</p>
+<h3>大文件很慢？</h3>
+<p>首次解析需展开整个 xlsx，10 万行约数秒。解析结果驻留内存，同一会话内后续查询很快。单 sheet 默认上限 20 万行，可在 <code>app/config.py</code> 调整。</p>
+<h3>导出的文件在哪？</h3>
+<p><code>data/exports/</code>，结果区有"打开所在文件夹"按钮。文件名含源文件名与时间戳，不会互相覆盖。</p>
+</section>
+
+</main>
+</div>
+
+<script>
+document.querySelectorAll(".copy").forEach(btn => {
+  btn.addEventListener("click", () => {
+    const pre = btn.parentElement.querySelector("pre");
+    const text = pre.innerText;
+    navigator.clipboard.writeText(text).then(() => {
+      btn.textContent = "已复制";
+      setTimeout(() => btn.textContent = "复制", 1400);
+    }).catch(() => { btn.textContent = "请手动选中"; });
+  });
+});
+
+/* 搜索：高亮 + 上下跳转 + 计数 */
+const search = document.getElementById("search");
+const sCount = document.getElementById("sCount");
+let hits = [], cur = -1, sTimer = null;
+function clearMarks() {
+  document.querySelectorAll("main mark.hit").forEach(m => {
+    const p = m.parentNode;
+    p.replaceChild(document.createTextNode(m.textContent), m);
+    p.normalize();
+  });
+  hits = []; cur = -1; updateCount();
+}
+function updateCount() { sCount.textContent = hits.length ? (cur + 1) + "/" + hits.length : "0/0"; }
+function jump(i) {
+  if (!hits.length) return;
+  cur = ((i % hits.length) + hits.length) % hits.length;
+  hits.forEach((m, k) => m.classList.toggle("cur", k === cur));
+  hits[cur].scrollIntoView({ block: "center", behavior: "smooth" });
+  updateCount();
+}
+function doSearch() {
+  clearMarks();
+  const q = search.value.trim();
+  if (!q) return;
+  const ql = q.toLowerCase();
+  const walker = document.createTreeWalker(document.querySelector("main"), NodeFilter.SHOW_TEXT, null);
+  const nodes = [];
+  while (walker.nextNode()) {
+    const n = walker.currentNode;
+    if (n.nodeValue.toLowerCase().includes(ql)) nodes.push(n);
+  }
+  nodes.forEach(n => {
+    const text = n.nodeValue, low = text.toLowerCase();
+    const frag = document.createDocumentFragment();
+    let last = 0, idx;
+    while ((idx = low.indexOf(ql, last)) >= 0) {
+      frag.appendChild(document.createTextNode(text.slice(last, idx)));
+      const m = document.createElement("mark");
+      m.className = "hit";
+      m.textContent = text.slice(idx, idx + q.length);
+      frag.appendChild(m);
+      hits.push(m);
+      last = idx + q.length;
+    }
+    frag.appendChild(document.createTextNode(text.slice(last)));
+    n.parentNode.replaceChild(frag, n);
+  });
+  updateCount();
+  if (hits.length) jump(0);
+}
+search.addEventListener("input", () => { clearTimeout(sTimer); sTimer = setTimeout(doSearch, 200); });
+search.addEventListener("keydown", e => {
+  if (e.key === "Enter") { e.preventDefault(); jump(cur + (e.shiftKey ? -1 : 1)); }
+});
+document.getElementById("sPrev").addEventListener("click", () => jump(cur - 1));
+document.getElementById("sNext").addEventListener("click", () => jump(cur + 1));
+</script>
+</body>
+</html>

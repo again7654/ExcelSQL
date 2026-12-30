@@ -1,0 +1,1215 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" href="data:,">
+<title>ExcelSQL · 用 SQL 查 Excel</title>
+<style>
+:root{
+  --ink:#1b1e22; --ink2:#4a5158; --ink3:#7b838c;
+  --line:#e4e8ec; --line2:#cfd6dd;
+  --bg:#fbfbfc; --panel:#ffffff; --soft:#f4f6f8;
+  --accent:#14567f; --accent2:#1d7ba6; --accent-soft:#eaf2f8;
+  --danger:#a02c2c; --warnc:#8a5a00; --ok:#1c6b47;
+  --mono:"Consolas","Cascadia Mono",monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;
+  background:var(--bg);color:var(--ink);font-size:14px;line-height:1.6;height:100vh;
+  display:flex;flex-direction:column;overflow:hidden}
+button{font-family:inherit;font-size:13px;cursor:pointer;border-radius:4px;border:1px solid var(--line2);
+  background:#fff;color:var(--ink);padding:6px 14px;transition:.15s}
+button:hover{border-color:var(--accent);color:var(--accent)}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+button.primary:hover{background:var(--accent2);color:#fff}
+button.link{border:none;background:none;color:var(--accent);padding:0;text-decoration:underline}
+input:not([type=radio]):not([type=checkbox]),textarea{font-family:inherit;font-size:13.5px;border:1px solid var(--line2);border-radius:4px;
+  padding:8px 10px;width:100%;color:var(--ink);background:#fff;outline:none}
+input[type=radio],input[type=checkbox]{width:auto;padding:0;border:none;background:transparent;flex:none}
+input:focus,textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(20,86,127,.08)}
+textarea{resize:vertical}
+.hidden{display:none !important}
+.mono{font-family:var(--mono);font-size:13px}
+
+/* 顶栏 */
+.top{height:54px;flex:0 0 54px;background:var(--panel);border-bottom:1px solid var(--line);
+  display:flex;align-items:center;justify-content:space-between;padding:0 20px}
+.brand{font-size:16px;font-weight:700;letter-spacing:-.01em;display:flex;align-items:baseline;gap:9px}
+.brand small{font-size:11.5px;font-weight:400;color:var(--ink3);letter-spacing:0}
+.top .right{display:flex;align-items:center;gap:10px}
+.badge{font-size:11.5px;padding:3px 10px;border-radius:20px;background:var(--soft);color:var(--ink3);border:1px solid var(--line)}
+.badge.on{background:#eaf5ee;color:var(--ok);border-color:#cbe4d6}
+
+/* 主体 */
+main{flex:1;display:flex;min-height:0}
+.side{width:330px;flex:0 0 330px;background:var(--panel);border-right:1px solid var(--line);
+  overflow-y:auto;padding:16px}
+.panel{margin-bottom:20px}
+.panel h3{font-size:11.5px;letter-spacing:.1em;color:var(--ink3);font-weight:650;margin-bottom:9px}
+.drop{border:1.5px dashed var(--line2);border-radius:6px;padding:16px 14px;text-align:center;
+  background:var(--soft);transition:.15s}
+.drop.over{border-color:var(--accent);background:var(--accent-soft)}
+.drop p{font-size:13px;color:var(--ink2);margin-bottom:4px}
+.drop .hint{font-size:11px;color:var(--ink3)}
+.ds-info{margin-top:12px;font-size:12.5px;color:var(--ink2);line-height:1.7}
+.ds-info b{color:var(--ink)}
+
+.sheet{border:1px solid var(--line);border-radius:5px;margin-bottom:8px;overflow:hidden}
+.sheet-h{display:flex;align-items:center;gap:7px;padding:8px 10px;background:var(--soft);cursor:pointer}
+.sheet-h:hover{background:#eef1f4}
+.sheet-h .nm{font-weight:600;font-size:13px;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sheet-h .meta{font-size:11px;color:var(--ink3);white-space:nowrap}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--ok);flex:0 0 7px}
+.dot.warn{background:var(--warnc)}
+.dot.bad{background:var(--danger)}
+.cols{border-top:1px solid var(--line);padding:6px 8px;font-size:12px}
+.col{display:flex;justify-content:space-between;gap:8px;padding:2.5px 2px;border-bottom:1px dotted #eef1f4}
+.col:last-child{border-bottom:none}
+.col .cname{color:var(--ink);cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.col .cname:hover{color:var(--accent);text-decoration:underline}
+.col .ctype{color:var(--ink3);font-family:var(--mono);font-size:11px;white-space:nowrap}
+.cols-bar{display:flex;gap:6px;padding:2px 2px 6px;border-bottom:1px dotted #eef1f4;margin-bottom:4px}
+.mini-btn{font-size:11px;padding:2px 8px;border:1px solid var(--line2);background:#fff;border-radius:3px;color:var(--ink2);cursor:pointer}
+.mini-btn:hover{border-color:var(--accent);color:var(--accent)}
+.ctype-sel{font-family:var(--mono);font-size:10.5px;border:1px solid var(--line2);border-radius:3px;
+  padding:1px 3px;color:var(--ink2);background:#fff;max-width:110px;cursor:pointer;outline:none}
+.ctype-sel:focus{border-color:var(--accent)}
+.col .calias{color:var(--accent);font-family:var(--mono);font-size:11px;white-space:nowrap;opacity:.85}
+.file-h{font-size:11px;color:var(--ink3);font-weight:650;margin:10px 2px 5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.file-h:first-child{margin-top:2px}
+.tbadge{font-family:var(--mono);font-size:10.5px;font-weight:700;color:#fff;background:var(--accent);
+  border-radius:3px;padding:1px 6px;flex:0 0 auto}
+/* 三级树：文件(库) → sheet(表) → 列(字段) */
+.tree-file{margin-bottom:8px}
+.tree-l1{display:flex;align-items:center;gap:7px;padding:6px 9px;background:var(--soft);
+  border:1px solid var(--line);border-radius:5px;cursor:pointer}
+.tree-l1:hover{border-color:var(--line2)}
+.tree-l1 .fname{font-weight:650;font-size:12.5px;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tree-kids{margin:6px 0 0 10px;border-left:1px solid var(--line);padding-left:10px}
+.tree-kids.closed{display:none}
+.tree-sheet{margin-bottom:6px}
+.tree-l2{display:flex;align-items:center;gap:7px;padding:5px 8px;border:1px solid var(--line);
+  border-radius:4px;cursor:pointer;background:#fff}
+.tree-l2:hover{background:var(--soft)}
+.tree-l2 .nm{font-size:12.5px;font-weight:600;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tree-cols{margin:5px 0 0 12px}
+.tree-cols.closed{display:none}
+.caret{flex:0 0 auto;font-size:10px;color:var(--ink3)}
+.caret::before{content:"▾"}
+.tree-l1.closed .caret::before,.tree-l2.closed .caret::before{content:"▸"}
+.doc-btn{font-size:13px;border:1px solid var(--line2);background:#fff;color:var(--ink);
+  padding:6px 14px;border-radius:4px;text-decoration:none;transition:.15s}
+.doc-btn:hover{border-color:var(--accent);color:var(--accent)}
+.hint-link{font-size:11.5px;color:var(--accent);text-decoration:none}
+.hint-link:hover{text-decoration:underline}
+/* SQL 自动补全 */
+.suggest{position:fixed;z-index:60;background:#fff;border:1px solid var(--line2);border-radius:5px;
+  box-shadow:0 8px 26px rgba(15,25,35,.14);max-height:264px;overflow-y:auto;min-width:280px}
+.sg-item{display:flex;align-items:center;gap:8px;padding:6px 11px;cursor:pointer;font-size:12.5px}
+.sg-item .sg-label{font-family:var(--mono);font-weight:600;color:var(--ink)}
+.sg-item .sg-desc{color:var(--ink3);font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;text-align:right}
+.sg-item .sg-kind{font-size:10px;padding:0 5px;border-radius:3px;background:var(--soft);color:var(--ink3);flex:0 0 auto}
+.sg-item.sel,.sg-item:hover{background:var(--accent-soft)}
+.sg-item.sel .sg-label{color:var(--accent)}
+.sg-foot{padding:4px 11px;font-size:10.5px;color:var(--ink3);border-top:1px solid var(--line);background:var(--soft)}
+/* 历史 */
+.hist-bar{display:flex;gap:8px;align-items:center;margin-bottom:12px;flex-wrap:wrap}
+.hist-bar select{width:auto;font-size:12.5px;border:1px solid var(--line2);border-radius:4px;padding:5px 8px;background:#fff}
+.hist-bar input{flex:1;min-width:160px}
+.hist-item{border:1px solid var(--line);border-radius:5px;padding:10px 12px;margin-bottom:9px;background:#fff}
+.hist-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:11.5px;color:var(--ink3)}
+.hist-kind{font-size:10.5px;padding:1px 7px;border-radius:3px;background:var(--accent-soft);color:var(--accent);font-weight:650}
+.hist-kind.nl{background:#eaf5ee;color:var(--ok)}
+.hist-status.err{color:var(--danger);font-weight:650}
+.hist-star{margin-left:auto;border:none;background:none;font-size:15px;cursor:pointer;color:#c9a227;padding:0 2px}
+.hist-q{font-size:13px;margin:6px 0 4px;color:var(--ink)}
+.hist-sql{background:var(--soft);border-radius:4px;padding:7px 10px;font-family:var(--mono);font-size:11.5px;
+  color:var(--ink2);white-space:pre-wrap;word-break:break-all;margin:4px 0;max-height:88px;overflow-y:auto}
+.hist-err{font-size:11.5px;color:var(--danger);margin:4px 0}
+.hist-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.hist-actions button{font-size:11.5px;padding:3px 10px}
+.hist-empty{color:var(--ink3);font-size:13px;padding:20px;text-align:center}
+.warn-box{background:#fdf6e8;border:1px solid #f0e2c4;color:var(--warnc);font-size:11.5px;
+  border-radius:4px;padding:6px 8px;margin:6px 0 2px}
+.err-box{background:#fcecec;border:1px solid #f0cfcf;color:var(--danger);font-size:12px;
+  border-radius:4px;padding:8px 10px;margin:8px 0}
+
+/* 主区 */
+.main{flex:1;display:flex;flex-direction:column;min-width:0;padding:18px 22px;overflow-y:auto}
+.tabs{display:flex;gap:2px;border-bottom:1px solid var(--line);margin-bottom:14px}
+.tab{border:none;background:none;padding:8px 16px;font-size:13.5px;color:var(--ink3);
+  border-bottom:2px solid transparent;border-radius:0;font-weight:500}
+.tab:hover{color:var(--ink)}
+.tab.active{color:var(--accent);border-bottom-color:var(--accent);font-weight:650}
+.pane textarea{min-height:84px;line-height:1.7}
+.row{display:flex;align-items:center;gap:12px;margin-top:10px}
+.hint{font-size:11.5px;color:var(--ink3)}
+
+/* 资源占用：KV 上下结构 */
+.kv-group-title{font-size:10.5px;color:var(--ink3);letter-spacing:1.5px;margin:12px 0 2px;font-weight:600}
+.kv-group-title:first-child{margin-top:0}
+.kv{padding:7px 2px;border-bottom:1px dashed var(--line2)}
+.kv:last-of-type{border-bottom:none}
+.kv-label{font-size:11px;color:var(--ink3);margin-bottom:3px;word-break:break-all}
+.kv-value{font-family:var(--mono);font-size:11.5px;color:var(--ink2);line-height:1.6;word-break:break-all}
+.kv-value b{color:var(--ink);font-weight:650}
+
+/* 澄清 */
+.clarify{margin-top:18px;border:1px solid #f0e2c4;background:#fdf9ef;border-radius:6px;padding:14px 16px}
+.clarify h4{font-size:13.5px;color:var(--warnc);margin-bottom:6px;font-weight:650}
+.clarify .exp{font-size:12.5px;color:var(--ink2);margin-bottom:10px}
+.q-item{margin:10px 0}
+.q-item .qt{font-size:13px;margin-bottom:7px;font-weight:500}
+.opts{display:flex;flex-wrap:wrap;gap:7px}
+.opt{padding:5px 12px;border:1px solid var(--line2);background:#fff;border-radius:16px;font-size:12.5px}
+
+/* 结果 */
+.result{margin-top:18px}
+.res-head{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:10px}
+.res-head .stat{font-size:12.5px;color:var(--ink3)}
+.res-head .stat b{color:var(--ink);font-family:var(--mono)}
+.explain{border-left:3px solid var(--accent);background:var(--accent-soft);padding:8px 14px;
+  font-size:12.5px;color:var(--ink2);border-radius:0 3px 3px 0;margin-bottom:12px}
+.tbl-wrap{border:1px solid var(--line);border-radius:5px;overflow:auto;max-height:52vh;background:#fff}
+table{border-collapse:collapse;width:auto;min-width:240px;font-size:12.5px}
+th{position:sticky;top:0;background:var(--soft);text-align:left;font-weight:650;padding:7px 11px;
+  border-bottom:1px solid var(--line2);border-right:1px solid var(--line);white-space:nowrap;z-index:1}
+td{padding:6px 11px;border-bottom:1px solid #f0f2f4;border-right:1px solid var(--line);white-space:nowrap}
+th:last-child,td:last-child{border-right:none}
+.cell{display:inline-block;max-width:340px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom}
+tbody tr:hover td{background:#fafbfc}
+td.num{text-align:right;font-family:var(--mono);font-size:12px}
+td.null{color:#b9c0c7;font-style:italic}
+.sqlbox{margin-top:10px;background:#1e2b33;color:#dfe7ec;border-radius:5px;padding:11px 14px;
+  font-family:var(--mono);font-size:12px;overflow-x:auto;white-space:pre-wrap;line-height:1.6}
+.export-bar{margin-top:12px;display:flex;gap:9px;align-items:center;flex-wrap:wrap}
+.path-box{margin-top:10px;font-size:12px;color:var(--ok);background:#eef7f1;border:1px solid #cfe6d8;
+  border-radius:4px;padding:8px 12px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+  font-family:var(--mono)}
+
+/* 弹窗 */
+.modal{position:fixed;inset:0;background:rgba(20,24,28,.38);display:flex;align-items:center;
+  justify-content:center;z-index:50}
+.dialog{background:#fff;border-radius:8px;width:520px;max-width:92vw;padding:22px 24px;
+  box-shadow:0 18px 48px rgba(0,0,0,.18)}
+.dialog h3{font-size:16px;margin-bottom:4px}
+.dialog .sub{font-size:12.5px;color:var(--ink3);margin-bottom:18px}
+.field{margin-bottom:13px}
+.field label{display:block;font-size:12px;color:var(--ink2);margin-bottom:5px;font-weight:600}
+.dialog .row{justify-content:flex-end}
+
+/* 导出选项 */
+.opt-card{border:1px solid var(--line2);border-radius:6px;padding:12px 14px;margin-bottom:9px;cursor:pointer;transition:.15s}
+.opt-card:hover{border-color:var(--accent2)}
+.opt-card.sel{border-color:var(--accent);background:var(--accent-soft)}
+.opt-card .ot{font-weight:650;font-size:13px;margin-bottom:3px}
+.opt-card .od{font-size:11.5px;color:var(--ink3);line-height:1.55}
+
+/* toast */
+#toast{position:fixed;bottom:26px;left:50%;transform:translateX(-50%);z-index:99;display:flex;flex-direction:column;gap:8px}
+.toast{background:#26313a;color:#fff;font-size:12.5px;padding:9px 18px;border-radius:4px;
+  box-shadow:0 6px 20px rgba(0,0,0,.2);animation:in .18s ease}
+.toast.err{background:#8a2626}
+@keyframes in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.spin{display:inline-block;width:11px;height:11px;border:2px solid rgba(255,255,255,.4);
+  border-top-color:#fff;border-radius:50%;animation:sp .7s linear infinite;margin-right:6px;vertical-align:-1px}
+@keyframes sp{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="brand">ExcelSQL <small>用 SQL 查 Excel · 数据不出本机</small></div>
+  <div class="right">
+    <span id="llmBadge" class="badge">模型未配置</span>
+    <a class="doc-btn" href="/docs" target="_blank">操作文档</a>
+    <button onclick="openSettings()">设置</button>
+  </div>
+</header>
+
+<main>
+  <aside class="side">
+    <section class="panel">
+      <h3>数据源</h3>
+      <div class="drop" id="drop">
+        <p>拖入 Excel/CSV 文件（可多个），或 <button class="link" onclick="document.getElementById('file').click()">选择文件</button></p>
+        <span class="hint">支持 .xlsx / .xlsm / .csv / .tsv，可一次选多个；CSV 会先确认分隔符；文件仅在本机解析</span>
+        <input type="file" id="file" accept=".xlsx,.xlsm,.csv,.tsv" multiple hidden>
+      </div>
+      <div class="ds-info hidden" id="dsInfo"></div>
+    </section>
+    <section class="panel hidden" id="sheetsPanel">
+      <h3>工作表结构</h3>
+      <div id="sheetList"></div>
+      <p class="hint" style="margin-top:8px">列名不理想可点击改名，改完立即生效。</p>
+    </section>
+    <section class="panel" id="metricsPanel">
+      <h3>资源占用 <span class="hint" id="metricsTs"></span></h3>
+      <div id="metricsBox" class="hint">加载中…</div>
+    </section>
+  </aside>
+
+  <section class="main">
+    <div class="tabs">
+      <button class="tab active" data-tab="nl" onclick="switchTab('nl')">自然语言</button>
+      <button class="tab" data-tab="sql" onclick="switchTab('sql')">SQL</button>
+      <button class="tab" data-tab="hist" onclick="switchTab('hist')">历史</button>
+    </div>
+
+    <div class="pane" id="pane-nl">
+      <textarea id="q" placeholder="例如：上个月各区域的销售额，按从高到低排"></textarea>
+      <div class="row">
+        <button class="primary" id="askBtn" onclick="ask()">提问</button>
+        <span class="hint">会先理解问题；关键信息不足时会向你确认</span>
+      </div>
+    </div>
+
+    <div class="pane hidden" id="pane-sql">
+      <textarea id="sqlInput" class="mono" placeholder='SELECT * FROM "销售明细" LIMIT 100'></textarea>
+      <div class="row">
+        <button class="primary" id="runBtn" onclick="runSql()">运行</button>
+        <button onclick="formatSql()">格式化</button>
+        <span class="hint">Ctrl+Enter 运行；输入时自动提示，Tab 补全</span>
+        <a class="hint-link" href="/docs#syntax" target="_blank">语法与示例 →</a>
+      </div>
+    </div>
+
+    <div class="pane hidden" id="pane-hist">
+      <div class="hist-bar">
+        <select id="histKind" onchange="loadHistory()">
+          <option value="">全部</option>
+          <option value="sql">SQL</option>
+          <option value="nl">自然语言</option>
+          <option value="star">仅收藏</option>
+        </select>
+        <input id="histQ" placeholder="搜索历史（SQL / 问题 / 文件名）" oninput="debouncedHistory()">
+        <button onclick="loadHistory()">刷新</button>
+        <button onclick="clearHistory()">清空</button>
+      </div>
+      <div id="histList"></div>
+    </div>
+
+    <div id="clarify" class="clarify hidden"></div>
+    <div id="result" class="result hidden"></div>
+  </section>
+</main>
+
+<div class="modal hidden" id="modal"><div class="dialog" id="dialog"></div></div>
+<div id="toast"></div>
+
+<script>
+const $ = s => document.querySelector(s);
+let LAST = { sql: "", res: null, source: null };
+let SHEETS = [];
+let TABLES = [];
+let DATASETS = [];
+let EXPORT_MODE = "new";
+
+/* ---------------- 基础 ---------------- */
+function toast(msg, err) {
+  const d = document.createElement("div");
+  d.className = "toast" + (err ? " err" : "");
+  d.textContent = msg;
+  $("#toast").appendChild(d);
+  setTimeout(() => d.remove(), err ? 5200 : 2600);
+}
+function fmtNum(v) {
+  if (typeof v === "bigint") return v.toString();
+  if (typeof v === "number") {
+    if (!isFinite(v)) return String(v);
+    if (Number.isInteger(v)) return String(v);
+    return v.toFixed(4).replace(/0+$/, "").replace(/\.$/, "");
+  }
+  return String(v);
+}
+async function api(url, opt = {}) {
+  const res = await fetch(url, opt);
+  let data = null;
+  try { data = await res.json(); } catch (e) { }
+  if (!res.ok) throw new Error((data && (data.detail || data.error)) || ("请求失败 " + res.status));
+  return data;
+}
+function busy(btn, on, text) {
+  if (on) { btn.dataset.t = btn.textContent; btn.disabled = true; btn.innerHTML = '<span class="spin"></span>' + (text || "处理中"); }
+  else { btn.disabled = false; btn.textContent = btn.dataset.t || text; }
+}
+
+/* ---------------- 上传与结构 ---------------- */
+const drop = $("#drop");
+["dragenter", "dragover"].forEach(e => drop.addEventListener(e, ev => { ev.preventDefault(); drop.classList.add("over"); }));
+["dragleave", "drop"].forEach(e => drop.addEventListener(e, ev => { ev.preventDefault(); drop.classList.remove("over"); }));
+drop.addEventListener("drop", ev => { if (ev.dataTransfer.files.length) upload(Array.from(ev.dataTransfer.files)); });
+$("#file").addEventListener("change", ev => { if (ev.target.files.length) upload(Array.from(ev.target.files)); ev.target.value = ""; });
+
+async function upload(files) {
+  const list = Array.isArray(files) ? files : [files];
+  let csvSeps = null;
+  const csvs = list.filter(f => /\.(csv|tsv|txt)$/i.test(f.name));
+  if (csvs.length) {
+    csvSeps = await csvSepDialog(csvs);
+    if (csvSeps === null) { toast("已取消上传"); return; }
+  }
+  const fd = new FormData();
+  const batch = list.length > 1;
+  list.forEach(f => fd.append(batch ? "files" : "file", f));
+  if (csvSeps) {
+    if (batch) fd.append("csv_seps", JSON.stringify(csvSeps));
+    else fd.append("csv_sep", Object.values(csvSeps)[0] || "");
+  }
+  const box = $("#dsInfo");
+  box.classList.remove("hidden");
+  box.innerHTML = "正在解析 " + list.length + " 个文件…";
+  try {
+    const d = await api(batch ? "/api/upload_batch" : "/api/upload", { method: "POST", body: fd });
+    renderDataset(d);
+    (d.errors || []).forEach(e => toast(e, true));
+    toast("已解析 " + (d.tables || []).length + " 张表（累计）");
+  } catch (e) {
+    box.innerHTML = '<span style="color:var(--danger)">' + e.message + "</span>";
+    toast(e.message, true);
+  }
+}
+
+/* -------- CSV 分隔符确认（先嗅探推荐，用户确认后再导入） -------- */
+const SEP_LABELS = { ",": "逗号 ,", "\t": "制表符 Tab", ";": "分号 ;", "|": "竖线 |" };
+let SEP_RESOLVE = null;
+
+function csvSepDialog(files) {
+  return new Promise(async resolve => {
+    SEP_RESOLVE = resolve;
+    $("#dialog").innerHTML = "<h3>CSV 分隔符确认</h3><div class='sub'>正在分析文件内容…</div>";
+    $("#modal").classList.remove("hidden");
+    const infos = {};
+    for (const f of files) {
+      try {
+        const fd = new FormData(); fd.append("file", f);
+        infos[f.name] = await api("/api/csv_sniff", { method: "POST", body: fd });
+      } catch (e) { infos[f.name] = { error: e.message }; }
+    }
+    let html = "<h3>CSV 分隔符确认</h3>" +
+      "<div class='sub'>已按文件内容自动推荐（默认勾选），可改选或自定义；确认后开始解析。</div>";
+    files.forEach((f, idx) => {
+      const info = infos[f.name];
+      const err = info && info.error;
+      const rec = info && info.recommended !== undefined ? info.recommended : ",";
+      const cands = (info && info.candidates) || [];
+      const kb = Math.round(f.size / 1024);
+      html += "<div style='margin:12px 0;padding:10px 12px;border:1px solid var(--line);border-radius:8px'>";
+      html += "<div style='font-weight:600'>" + esc(f.name) +
+        " <span class='hint'>(" + kb + " KB" +
+        (info && info.encoding ? " · 编码 " + info.encoding : "") + ")</span></div>";
+      if (err) { html += "<div class='hint' style='color:var(--danger)'>嗅探失败：" + esc(err) + "，将按默认逗号解析</div>"; }
+      else {
+        const scores = cands.map(c => c.name + "→" + c.ncols + "列/" + Math.round(c.consistency * 100) + "%").join("，");
+        html += "<div class='hint' style='margin-top:4px'>推荐：<b>" + (SEP_LABELS[rec] || JSON.stringify(rec)) +
+          "</b>（各候选列数一致性：" + esc(scores) + "）</div>";
+      }
+      // 选项用安全索引值（0-3），分隔符原始字符（含 Tab 控制字符）绝不进入 HTML；
+      // 每个选项独立一行，文字用 span 包裹防止 flex 收缩竖排
+      const opts = [["0", "逗号 ,"], ["1", "制表符 Tab"], ["2", "分号 ;"], ["3", "竖线 |"]];
+      html += "<div style='margin-top:12px;display:flex;flex-direction:column;gap:8px'>" +
+        "<label style='display:inline-flex;align-items:center;gap:7px;font-size:13px;cursor:pointer'>" +
+        "<input type='radio' name='sep" + idx + "' value='auto' checked style='margin:0'>" +
+        "<span style='white-space:nowrap;font-weight:600'>自动推荐" + (SEP_LABELS[rec] ? "（" + SEP_LABELS[rec] + "）" : "") + "</span></label>";
+      opts.forEach(([v, label]) => {
+        html += "<label style='display:inline-flex;align-items:center;gap:7px;font-size:13px;cursor:pointer'>" +
+          "<input type='radio' name='sep" + idx + "' value='" + v + "' style='margin:0'>" +
+          "<span style='white-space:nowrap'>" + label + "</span></label>";
+      });
+      html += "<div style='display:flex;align-items:center;gap:7px'>" +
+        "<label style='display:inline-flex;align-items:center;gap:7px;font-size:13px;cursor:pointer'>" +
+        "<input type='radio' name='sep" + idx + "' value='custom' id='sepcustomRadio" + idx + "' style='margin:0'>" +
+        "<span style='white-space:nowrap'>自定义</span></label>" +
+        "<input type='text' id='sepcustom" + idx + "' placeholder='分隔符（单个字符）' " +
+        "style='width:170px;font-size:12px' oninput=\"if(this.value){document.getElementById('sepcustomRadio" + idx + "').checked=true}\"></div>";
+      html += "</div>";
+      if (info && info.preview && !err) {
+        html += "<details style='margin-top:8px'><summary class='hint' style='cursor:pointer'>预览（按推荐分隔符解析）</summary>" +
+          "<div class='hint'>识别 <b>" + ((info.header || []).length) + "</b> 列；表头：" +
+          esc((info.header || []).slice(0, 12).join(" | ")) + "</div>" +
+          (info.preview || []).map(row =>
+            "<div class='hint' style='font-family:var(--mono);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis'>" +
+            esc(row.join(" │ ")) + "</div>").join("") + "</details>";
+      }
+      html += "</div>";
+    });
+    html += "<div class='row' style='margin-top:14px'><button onclick='csvSepCancel()'>取消上传</button>" +
+      "<button class='primary' onclick='csvSepConfirm()'>确认并导入</button></div>";
+    $("#dialog").innerHTML = html;
+    CSV_SEP_FILES = files;
+    CSV_SEP_RECS = infos;
+  });
+}
+
+let CSV_SEP_FILES = [], CSV_SEP_RECS = {};
+
+const SEP_CHARS = [",", "\t", ";", "|"];  // 与选项区索引 0-3 对应，提交时映射回真实字符
+
+function csvSepConfirm() {
+  const out = {};
+  CSV_SEP_FILES.forEach((f, idx) => {
+    let v = document.querySelector("input[name='sep" + idx + "']:checked");
+    v = v ? v.value : "auto";
+    const info = CSV_SEP_RECS[f.name] || {};
+    const rec = info.recommended !== undefined ? info.recommended : ",";
+    if (v === "auto") out[f.name] = rec;
+    else if (v === "custom") {
+      const c = ($("#sepcustom" + idx).value || "").trim();
+      if (!c) { toast("请输入自定义分隔符", true); return; }
+      out[f.name] = c;
+    } else out[f.name] = SEP_CHARS[parseInt(v, 10)] || ",";
+  });
+  if (Object.keys(out).length !== CSV_SEP_FILES.length) return;  // 有文件未完成选择
+  closeModal();
+  const r = SEP_RESOLVE; SEP_RESOLVE = null; r && r(out);
+}
+function csvSepCancel() {
+  closeModal();
+  const r = SEP_RESOLVE; SEP_RESOLVE = null; r && r(null);
+}
+async function clearDatasets() {
+  if (!confirm("清空全部已加载文件与表？历史记录保留。")) return;
+  try { await api("/api/datasets", { method: "DELETE" }); SHEETS = []; TABLES = []; renderDataset({ sheets: [], tables: [], datasets: [] }); toast("已清空数据源"); }
+  catch (e) { toast(e.message, true); }
+}
+
+/* -------- 资源占用监控（10 秒刷新） -------- */
+function fmtUptime(sec) {
+  if (sec < 60) return sec + " 秒";
+  if (sec < 3600) return Math.floor(sec / 60) + " 分 " + (sec % 60) + " 秒";
+  return Math.floor(sec / 3600) + " 时 " + Math.floor((sec % 3600) / 60) + " 分";
+}
+async function loadMetrics() {
+  const box = $("#metricsBox");
+  try {
+    const m = await api("/api/metrics");
+    const p = m.process, s = m.system, d = m.duckdb;
+    const kv = (label, value) =>
+      "<div class='kv'><div class='kv-label'>" + label + "</div><div class='kv-value'>" + value + "</div></div>";
+    const group = (title, rows) =>
+      "<div class='kv-group-title'>" + title + "</div>" + rows;
+    let h = "";
+    h += group("运行状态", [
+      kv("服务进程（PID " + p.pid + "）",
+         "<b>" + p.memory_mb + "</b> MB · CPU <b>" + p.cpu_pct + "</b>% · " + p.threads + " 线程 · 已运行 " + fmtUptime(p.uptime_sec)),
+      kv("系统",
+         "CPU <b>" + s.cpu_pct + "</b>% · 内存 <b>" + s.memory_used_gb + "</b> / " + s.memory_total_gb + " GB（" + s.memory_pct + "%）"),
+      kv("DuckDB 引擎",
+         (d.used_mb != null ? "当前占用 <b>" + d.used_mb + "</b> MB · " : "") + "内存上限 " + d.limit),
+    ].join(""));
+    const fileRows = (m.datasets || []).map(ds => {
+      const t = ds.tables.map(t => t.alias + "：<b>" + t.rows.toLocaleString() + "</b> 行 / " + t.cols + " 列").join("<br>");
+      return kv(esc(ds.file_name), "<b>" + ds.file_mb + "</b> MB" + (t ? "<br>" + t : ""));
+    }).join("");
+    h += group("数据文件", fileRows || "<div class='kv'><div class='kv-value'>暂无已加载文件</div></div>");
+    h += group("磁盘占用", kv("上传 / 导出目录",
+      "上传 <b>" + m.disk.uploads_mb + "</b> MB · 导出 <b>" + m.disk.exports_mb + "</b> MB"));
+    box.innerHTML = h;
+    $("#metricsTs").textContent = "· " + (m.ts || "").slice(11);
+  } catch (e) {
+    box.textContent = "资源信息获取失败（服务未启动？）";
+  }
+}
+setInterval(loadMetrics, 10000);
+loadMetrics();
+
+function renderDataset(d) {
+  SHEETS = d.sheets || [];
+  TABLES = d.tables || [];
+  DATASETS = d.datasets || [];
+  LAST.source = d.path;
+  const tables = (d.tables || []);
+  const totalRows = tables.reduce((a, t) => a + (t.n_rows || 0), 0);
+  const nFiles = (d.datasets || []).length;
+  $("#dsInfo").classList.remove("hidden");
+  $("#dsInfo").innerHTML =
+    "已加载 <b>" + nFiles + "</b> 个文件 · <b>" + tables.length + "</b> 张表 · 共 " + totalRows.toLocaleString() + " 行" +
+    (nFiles ? " <button class='mini-btn' style='margin-left:6px' onclick='clearDatasets()'>清空数据源</button>" : "");
+  $("#sheetsPanel").classList.remove("hidden");
+  renderSheets();
+}
+
+function renderSheets() {
+  const box = $("#sheetList");
+  box.innerHTML = "";
+  const dsAlias = {};
+  DATASETS.forEach(d => { dsAlias[d.path] = d.alias; });
+  let cur = null, kids = null;
+  SHEETS.forEach((s, i) => {
+    if (s.dataset !== cur) {
+      cur = s.dataset;
+      const fw = document.createElement("div");
+      fw.className = "tree-file";
+      const fh = document.createElement("div");
+      fh.className = "tree-l1";
+      fh.innerHTML = '<span class="caret"></span><span class="fname">' + esc(s.file_name || "") + '</span>' +
+        (dsAlias[cur] ? '<span class="tbadge">' + esc(dsAlias[cur]) + '</span>' : '');
+      fh.title = s.dataset || "";
+      kids = document.createElement("div");
+      kids.className = "tree-kids";
+      fh.onclick = () => { kids.classList.toggle("closed"); fh.classList.toggle("closed"); };
+      fw.appendChild(fh); fw.appendChild(kids);
+      box.appendChild(fw);
+    }
+    const okTable = s.role === "table" && s.columns && s.columns.length;
+    const node = document.createElement("div");
+    node.className = "tree-sheet";
+    const head = document.createElement("div");
+    head.className = "tree-l2 closed";
+    head.innerHTML = '<span class="caret"></span>' +
+      (s.alias ? '<span class="tbadge">' + esc(s.alias) + '</span>' : '') +
+      '<span class="nm">' + esc(s.sheet) + '</span>' +
+      '<span class="meta">' + (okTable ? (s.n_rows + " 行 · " + s.columns.length + " 列") : "未注册") + '</span>' +
+      (okTable ? '<button class="mini-btn" onclick="event.stopPropagation();previewTable(SHEETS[' + i + '])">预览</button>' : '');
+    const cw = document.createElement("div");
+    cw.className = "tree-cols closed";
+    if (okTable) cw.appendChild(buildCols(s, i));
+    head.onclick = (e) => {
+      if (e.target.closest("button")) return;
+      if (!okTable) return;
+      cw.classList.toggle("closed"); head.classList.toggle("closed");
+    };
+    node.appendChild(head); node.appendChild(cw);
+    if (s.warnings && s.warnings.length) {
+      const w = document.createElement("div");
+      w.className = "warn-box";
+      w.textContent = s.warnings[0];
+      node.appendChild(w);
+    }
+    kids.appendChild(node);
+  });
+}
+
+function buildCols(s, si) {
+  const box = document.createElement("div");
+  box.className = "cols";
+  const bar = document.createElement("div");
+  bar.className = "cols-bar";
+  const sugBtn = document.createElement("button");
+  sugBtn.className = "mini-btn";
+  sugBtn.textContent = "按建议类型转换";
+  sugBtn.title = "把各列设为自动推断的建议类型";
+  sugBtn.onclick = () => applySuggested(s);
+  const txtBtn = document.createElement("button");
+  txtBtn.className = "mini-btn";
+  txtBtn.textContent = "全部回到文本";
+  txtBtn.onclick = () => applyAllText(s);
+  bar.appendChild(sugBtn); bar.appendChild(txtBtn);
+  box.appendChild(bar);
+  const t = TABLES.find(x => x.table === s.table);
+  const amap = {};
+  if (t) t.columns.forEach(c => { if (c.alias) amap[c.name] = c.alias; });
+  s.columns.forEach((c, ci) => {
+    const row = document.createElement("div");
+    row.className = "col";
+    const nm = document.createElement("span");
+    nm.className = "cname";
+    nm.textContent = c.name;
+    nm.title = "点击改名";
+    nm.onclick = () => renameColumn(s, ci, nm);
+    row.appendChild(nm);
+    if (c.alias || amap[c.name]) {
+      const al = document.createElement("span");
+      al.className = "calias";
+      al.textContent = c.alias || amap[c.name];
+      al.title = "SQL 别名";
+      row.appendChild(al);
+    }
+    const sel = document.createElement("select");
+    sel.className = "ctype-sel";
+    TYPE_OPTIONS.forEach(o => {
+      const op = document.createElement("option");
+      op.value = o; op.textContent = o;
+      sel.appendChild(op);
+    });
+    sel.value = c.dtype;
+    sel.title = c.suggested_dtype ? ("建议类型：" + c.suggested_dtype + "（当前 " + c.dtype + "）") : "字段类型";
+    sel.onchange = () => setColumnType(s, c.name, sel.value);
+    row.appendChild(sel);
+    box.appendChild(row);
+  });
+  return box;
+}
+
+const TYPE_OPTIONS = ["VARCHAR", "BIGINT", "DOUBLE", "DECIMAL(18,4)", "DATE", "TIMESTAMP", "BOOLEAN"];
+const FIX = {};
+function keyOf(s) { return (s.dataset || "") + "|" + s.sheet; }
+function fixOf(key) {
+  if (!FIX[key]) FIX[key] = { rename: {}, dtypes: {} };
+  return FIX[key];
+}
+async function applyFix() {
+  const sheets = SHEETS.filter(x => x.role === "table").map(x => ({
+    sheet: x.sheet, dataset: x.dataset, enabled: true,
+    rename: fixOf(keyOf(x)).rename, dtypes: fixOf(keyOf(x)).dtypes
+  }));
+  await api("/api/apply", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ sheets })
+  });
+  const d = await api("/api/dataset");
+  renderDataset(d);
+}
+async function setColumnType(s, name, dtype) {
+  fixOf(keyOf(s)).dtypes[name] = dtype;
+  try { await applyFix(); toast(name + " 类型已设为 " + dtype); }
+  catch (e) { toast(e.message, true); }
+}
+async function applySuggested(s) {
+  const f = fixOf(keyOf(s));
+  s.columns.forEach(c => { if (c.suggested_dtype) f.dtypes[c.name] = c.suggested_dtype; });
+  try { await applyFix(); toast("已按建议类型转换"); }
+  catch (e) { toast(e.message, true); }
+}
+async function applyAllText(s) {
+  fixOf(keyOf(s)).dtypes = {};
+  try { await applyFix(); toast("已全部回到文本"); }
+  catch (e) { toast(e.message, true); }
+}
+
+async function renameColumn(s, ci, node) {
+  const old = s.columns[ci].name;
+  const input = document.createElement("input");
+  input.value = old;
+  input.style.fontSize = "12px";
+  input.style.padding = "2px 5px";
+  node.replaceWith(input);
+  input.focus(); input.select();
+  let done = false;
+  const commit = async () => {
+    if (done) return; done = true;
+    const val = input.value.trim();
+    if (!val || val === old) { input.replaceWith(node); return; }
+    const f = fixOf(keyOf(s));
+    f.rename[old] = val;
+    if (f.dtypes[old]) { f.dtypes[val] = f.dtypes[old]; delete f.dtypes[old]; }
+    try {
+      await applyFix();
+      toast("列名已更新为 " + val);
+    } catch (e) { toast(e.message, true); input.replaceWith(node); }
+  };
+  input.onblur = commit;
+  input.onkeydown = ev => { if (ev.key === "Enter") commit(); if (ev.key === "Escape") { done = true; input.replaceWith(node); } };
+}
+
+/* ---------------- 查询 ---------------- */
+function switchTab(t) {
+  document.querySelectorAll(".tab").forEach(b => b.classList.toggle("active", b.dataset.tab === t));
+  $("#pane-nl").classList.toggle("hidden", t !== "nl");
+  $("#pane-sql").classList.toggle("hidden", t !== "sql");
+  $("#pane-hist").classList.toggle("hidden", t !== "hist");
+  if (t === "hist") loadHistory();
+}
+
+/* ---------------- 历史记录 ---------------- */
+let HIST = {};
+let histTimer = null;
+function debouncedHistory() { clearTimeout(histTimer); histTimer = setTimeout(loadHistory, 250); }
+async function loadHistory() {
+  const sel = $("#histKind").value;
+  const params = new URLSearchParams();
+  if (sel === "star") params.set("starred", "true");
+  else if (sel) params.set("kind", sel);
+  const q = $("#histQ").value.trim();
+  if (q) params.set("q", q);
+  params.set("limit", "100");
+  try {
+    const d = await api("/api/history?" + params.toString());
+    renderHistory(d.items || []);
+  } catch (e) { toast(e.message, true); }
+}
+function renderHistory(items) {
+  HIST = {};
+  const box = $("#histList");
+  if (!items.length) { box.innerHTML = "<div class='hist-empty'>暂无历史记录</div>"; return; }
+  box.innerHTML = items.map(it => {
+    HIST[it.id] = it;
+    const kindCls = it.kind === "nl" ? "nl" : "";
+    const kindTxt = it.kind === "nl" ? "问数" : "SQL";
+    const status = it.status === "error" ? "<span class='hist-status err'>失败</span>" : "<span>成功</span>";
+    const meta = [it.row_count != null ? it.row_count + " 行" : null,
+                  it.elapsed_ms != null ? it.elapsed_ms + " ms" : null,
+                  it.dataset].filter(Boolean).join(" · ");
+    return "<div class='hist-item'>" +
+      "<div class='hist-head'><span class='hist-kind " + kindCls + "'>" + kindTxt + "</span>" +
+      "<span>" + esc(it.ts || "") + "</span><span>" + esc(meta) + "</span>" + status +
+      "<button class='hist-star' title='收藏/取消' onclick='toggleStar(\"" + it.id + "\"," + (!it.starred) + ")'>" + (it.starred ? "★" : "☆") + "</button></div>" +
+      (it.question ? "<div class='hist-q'>" + esc(it.question) + "</div>" : "") +
+      "<pre class='hist-sql'>" + esc(it.sql || "") + "</pre>" +
+      (it.error ? "<div class='hist-err'>" + esc(it.error) + "</div>" : "") +
+      "<div class='hist-actions'>" +
+      "<button onclick='rerunHistory(\"" + it.id + "\")'>再执行</button>" +
+      (it.kind === "nl" ? "<button onclick='reaskHistory(\"" + it.id + "\")'>重新提问</button>" : "") +
+      "<button onclick='fillHistory(\"" + it.id + "\")'>填入编辑器</button>" +
+      "<button onclick='delHistory(\"" + it.id + "\")'>删除</button>" +
+      "</div></div>";
+  }).join("");
+}
+async function rerunHistory(id) {
+  const it = HIST[id]; if (!it || !it.sql) return;
+  $("#sqlInput").value = it.sql;
+  switchTab("sql");
+  runSql();
+}
+async function reaskHistory(id) {
+  const it = HIST[id]; if (!it || !it.question) return;
+  $("#q").value = it.question;
+  switchTab("nl");
+  ask();
+}
+function fillHistory(id) {
+  const it = HIST[id]; if (!it) return;
+  if (it.kind === "nl" && it.question) { $("#q").value = it.question; switchTab("nl"); }
+  else { $("#sqlInput").value = it.sql || ""; switchTab("sql"); }
+  toast("已填入编辑器");
+}
+async function toggleStar(id, val) {
+  try { await api("/api/history/" + id + "/star", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ starred: val }) }); loadHistory(); }
+  catch (e) { toast(e.message, true); }
+}
+async function delHistory(id) {
+  try { await api("/api/history/" + id, { method: "DELETE" }); loadHistory(); }
+  catch (e) { toast(e.message, true); }
+}
+async function clearHistory() {
+  if (!confirm("确定清空全部历史记录？收藏也会一并删除。")) return;
+  try { await api("/api/history", { method: "DELETE" }); loadHistory(); toast("已清空"); }
+  catch (e) { toast(e.message, true); }
+}
+
+/* ---------------- 便捷功能 ---------------- */
+async function formatSql() {
+  const sql = $("#sqlInput").value.trim();
+  if (!sql) return toast("请先输入 SQL", true);
+  try {
+    const d = await api("/api/format", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ sql }) });
+    $("#sqlInput").value = d.sql;
+    toast("已格式化");
+  } catch (e) { toast(e.message, true); }
+}
+function copyResult() {
+  if (!LAST.res) return toast("还没有结果", true);
+  const cols = LAST.res.columns || [];
+  const lines = [cols.join("\t")];
+  (LAST.res.rows || []).forEach(r => lines.push(r.map(v => v == null ? "" : String(v)).join("\t")));
+  navigator.clipboard.writeText(lines.join("\n")).then(() => toast("结果已复制（制表符分隔，可直接粘到 Excel）"))
+    .catch(() => toast("复制失败", true));
+}
+function previewTable(s) {
+  const t = TABLES.find(x => x.table === s.table);
+  const name = (t && t.alias) ? t.alias : '"' + s.table + '"';
+  $("#sqlInput").value = "SELECT * FROM " + name + " LIMIT 100";
+  switchTab("sql");
+  runSql();
+}
+
+/* ---------------- SQL 自动补全 ---------------- */
+const FUNCS = [
+  ["sum","求和"],["avg","平均"],["count","计数"],["min","最小"],["max","最大"],
+  ["round","四舍五入 round(x, n)"],["floor","向下取整"],["ceil","向上取整"],["abs","绝对值"],
+  ["coalesce","取第一个非空值"],["nullif","相等则置空"],["cast","类型转换 cast(x AS 类型)"],
+  ["concat","拼接 concat(a, b, ...)"],["concat_ws","带分隔符拼接 concat_ws('-', a, b)"],
+  ["substr","截取 substr(s, start, len)"],["left","左取 left(s, n)"],["right","右取 right(s, n)"],
+  ["upper","转大写"],["lower","转小写"],["trim","去首尾空格"],["length","字符长度"],
+  ["replace","替换 replace(s, a, b)"],["regexp_replace","正则替换"],
+  ["regexp_extract","正则提取"],["split_part","按分隔取段 split_part(s, '-', 2)"],
+  ["string_agg","组内拼接 string_agg(x, ',')"],["contains","是否包含"],["starts_with","前缀判断"],
+  ["current_date","当前日期"],["current_timestamp","当前时间"],
+  ["date_trunc","截断 date_trunc('month', d)"],["date_part","取部分 date_part('year', d)"],
+  ["date_diff","日期差 date_diff('day', a, b)"],["date_add","加天数 date_add(d, 7)"],
+  ["date_sub","减天数"],["strftime","格式化 strftime(d, '%Y-%m')"],
+  ["strptime","文本转日期 strptime(s, '%Y年%m月%d日')"],
+  ["year","取年"],["month","取月"],["day","取日"],["quarter","取季度"],
+  ["row_number","行号窗口"],["rank","排名窗口"],["lag","取上一行"],["lead","取下一行"],
+  ["greatest","多值取大"],["least","多值取小"],["list","聚合成列表"],
+];
+const KEYWORDS = ["SELECT","FROM","WHERE","GROUP BY","ORDER BY","HAVING","LIMIT","JOIN","LEFT JOIN","INNER JOIN","ON","USING","AS","DISTINCT","UNION ALL","WITH","CASE WHEN","THEN","ELSE","END","AND","OR","NOT","IN","BETWEEN","LIKE","ILIKE","IS NULL","DESC","ASC","OVER","PARTITION BY","PIVOT","UNPIVOT","QUALIFY"];
+let SG = { items: [], sel: 0, token: "", start: 0, open: false };
+
+function sgBuild() {
+  const items = [];
+  TABLES.forEach(t => {
+    const ta = t.alias || t.table;
+    items.push({ label: ta, insert: ta, desc: "表 · " + t.table, kind: "表", rank: 0 });
+    items.push({ label: t.table, insert: '"' + t.table + '"', desc: "表（原名）", kind: "表", rank: 1 });
+    (t.columns || []).forEach(c => {
+      if (c.alias) {
+        items.push({ label: c.alias, insert: c.alias, desc: t.table + " · " + c.name, kind: "列", rank: 2 });
+        items.push({ label: ta + "." + c.alias, insert: ta + "." + c.alias, desc: c.name, kind: "列", rank: 2 });
+      }
+      items.push({ label: c.name, insert: '"' + c.name + '"', desc: t.table, kind: "列", rank: 3 });
+    });
+  });
+  FUNCS.forEach(f => items.push({ label: f[0], insert: f[0] + "(", desc: f[1], kind: "函数", rank: 4 }));
+  KEYWORDS.forEach(k => items.push({ label: k, insert: k + " ", desc: "关键字", kind: "关键字", rank: 5 }));
+  return items;
+}
+
+function sgToken() {
+  const ta = $("#sqlInput");
+  const pos = ta.selectionStart;
+  const before = ta.value.slice(0, pos);
+  const m = before.match(/[A-Za-z0-9_\u4e00-\u9fa5."]+$/);
+  if (!m) return null;
+  return { token: m[0], start: pos - m[0].length, pos };
+}
+
+function sgUpdate() {
+  const info = sgToken();
+  if (!info || !info.token) { sgClose(); return; }
+  const tok = info.token.replace(/"/g, "");
+  const pool = sgBuild();
+  const prefix = tok;
+  const start = info.start;
+  const p = prefix.toLowerCase();
+  let hits = pool.filter(i => i.label.toLowerCase().startsWith(p) && i.label.toLowerCase() !== p);
+  hits.sort((a, b) => a.rank - b.rank || a.label.length - b.label.length);
+  hits = hits.slice(0, 8);
+  if (!hits.length) { sgClose(); return; }
+  SG = { items: hits, sel: 0, token: info.token, start, open: true };
+  sgRender();
+}
+
+function sgRender() {
+  let box = $("#sqlSuggest");
+  if (!box) {
+    box = document.createElement("div");
+    box.id = "sqlSuggest";
+    box.className = "suggest";
+    document.body.appendChild(box);
+  }
+  const r = $("#sqlInput").getBoundingClientRect();
+  box.style.left = Math.max(8, Math.min(r.left, window.innerWidth - 360)) + "px";
+  box.style.top = (r.bottom + 46) + "px";
+  box.style.width = Math.max(300, Math.min(480, r.width)) + "px";
+  box.innerHTML = SG.items.map((it, i) =>
+    '<div class="sg-item' + (i === SG.sel ? " sel" : "") + '" data-i="' + i + '">' +
+    '<span class="sg-kind">' + it.kind + '</span><span class="sg-label">' + esc(it.label) + '</span>' +
+    '<span class="sg-desc">' + esc(it.desc) + '</span></div>').join("") +
+    '<div class="sg-foot">↑↓ 选择 · Tab / Enter 补全 · Esc 关闭</div>';
+  box.querySelectorAll(".sg-item").forEach(el => {
+    el.onmousedown = ev => { ev.preventDefault(); sgApply(+el.dataset.i); };
+  });
+  box.style.display = "block";
+}
+
+function sgApply(i) {
+  const it = SG.items[i == null ? SG.sel : i];
+  if (!it) return;
+  const ta = $("#sqlInput");
+  const pos = ta.selectionStart;
+  const before = ta.value.slice(0, SG.start);
+  const after = ta.value.slice(pos);
+  ta.value = before + it.insert + after;
+  const caret = before.length + it.insert.length;
+  ta.setSelectionRange(caret, caret);
+  sgClose();
+  ta.focus();
+}
+
+function sgClose() {
+  SG.open = false;
+  const box = $("#sqlSuggest");
+  if (box) box.style.display = "none";
+}
+
+(function initSuggest() {
+  const ta = $("#sqlInput");
+  ta.addEventListener("input", sgUpdate);
+  ta.addEventListener("click", sgClose);
+  ta.addEventListener("blur", () => setTimeout(sgClose, 150));
+  ta.addEventListener("keydown", ev => {
+    if (!SG.open || ev.ctrlKey || ev.metaKey) return;
+    if (ev.key === "ArrowDown") { ev.preventDefault(); SG.sel = (SG.sel + 1) % SG.items.length; sgRender(); }
+    else if (ev.key === "ArrowUp") { ev.preventDefault(); SG.sel = (SG.sel - 1 + SG.items.length) % SG.items.length; sgRender(); }
+    else if (ev.key === "Tab" || ev.key === "Enter") { ev.preventDefault(); ev.stopPropagation(); sgApply(); }
+    else if (ev.key === "Escape") { ev.preventDefault(); sgClose(); }
+  });
+  window.addEventListener("scroll", sgClose, true);
+  window.addEventListener("resize", sgClose);
+})();
+
+document.addEventListener("keydown", ev => {
+  if ((ev.ctrlKey || ev.metaKey) && ev.key === "Enter") {
+    if (!$("#pane-sql").classList.contains("hidden")) runSql();
+    else ask();
+  }
+});
+
+async function ask() {
+  const q = $("#q").value.trim();
+  if (!q) return toast("请先输入问题", true);
+  const btn = $("#askBtn");
+  hideClarify();
+  busy(btn, true, "理解中");
+  try {
+    const d = await api("/api/ask", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ question: q })
+    });
+    if (d.action === "clarify") {
+      renderClarify(d);
+    } else {
+      LAST.sql = d.sql;
+      $("#sqlInput").value = d.sql;
+      renderResult(d.result, { explain: d.explain, repaired: d.repaired, sql: d.sql });
+    }
+  } catch (e) { toast(e.message, true); }
+  finally { busy(btn, false, "提问"); }
+}
+
+async function runSql() {
+  const sql = $("#sqlInput").value.trim();
+  if (!sql) return toast("请先输入 SQL", true);
+  const btn = $("#runBtn");
+  hideClarify();
+  busy(btn, true, "执行中");
+  try {
+    const d = await api("/api/query", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ sql })
+    });
+    LAST.sql = sql;
+    renderResult(d, { sql });
+  } catch (e) { toast(e.message, true); }
+  finally { busy(btn, false, "运行"); }
+}
+
+function renderClarify(d) {
+  const box = $("#clarify");
+  box.classList.remove("hidden");
+  box.innerHTML = "<h4>需要你确认一下</h4><div class='exp'>" + esc(d.explain || "") + "</div>";
+  (d.questions || []).forEach(item => {
+    const el = document.createElement("div");
+    el.className = "q-item";
+    el.innerHTML = "<div class='qt'>" + esc(item.q || "") + "</div>";
+    const opts = document.createElement("div");
+    opts.className = "opts";
+    (item.options || []).forEach(o => {
+      const b = document.createElement("button");
+      b.className = "opt";
+      b.textContent = o;
+      b.onclick = () => platformAskFollowUp(item.q, o);
+      opts.appendChild(b);
+    });
+    el.appendChild(opts);
+    box.appendChild(el);
+  });
+}
+function hideClarify() { $("#clarify").classList.add("hidden"); }
+
+function platformAskFollowUp(q, answer) {
+  $("#q").value = (q ? q + "：" : "") + answer;
+  toast("已按你的选择重新提问");
+  ask();
+}
+
+function renderResult(res, meta) {
+  const box = $("#result");
+  box.classList.remove("hidden");
+  const cols = res.columns || [];
+  const rows = res.rows || [];
+  let html = "<div class='res-head'>";
+  html += "<span class='stat'>返回 <b>" + res.row_count + "</b> 行";
+  if (res.truncated) html += "（已截断，导出可拿全量）";
+  html += "</span><span class='stat'>耗时 <b>" + res.elapsed_ms + "</b> ms</span>";
+  html += "<span class='stat'>" + cols.length + " 列</span></div>";
+  if (meta.explain) html += "<div class='explain'>" + esc(meta.explain) + (meta.repaired ? "（已自动修正一次）" : "") + "</div>";
+
+  html += "<div class='tbl-wrap'><table><thead><tr>";
+  cols.forEach(c => html += "<th><span class='cell'>" + esc(c) + "</span></th>");
+  html += "</tr></thead><tbody>";
+  const show = rows.slice(0, 500);
+  show.forEach(r => {
+    html += "<tr>";
+    r.forEach(v => {
+      if (v === null || v === undefined) html += "<td class='null'><span class='cell'>∅</span></td>";
+      else if (typeof v === "number" || typeof v === "bigint") html += "<td class='num'><span class='cell'>" + esc(fmtNum(v)) + "</span></td>";
+      else html += "<td title='" + esc(String(v)) + "'><span class='cell'>" + esc(String(v)) + "</span></td>";
+    });
+    html += "</tr>";
+  });
+  html += "</tbody></table></div>";
+  if (rows.length > show.length) html += "<p class='hint' style='margin-top:6px'>仅显示前 " + show.length + " 行，导出可得全部 " + rows.length + " 行。</p>";
+
+  if (meta.sql) html += "<div class='sqlbox'>" + esc(meta.sql) + "</div>";
+  html += "<div class='export-bar'><button class='primary' onclick='openExport()'>导出结果</button>" +
+    "<button onclick='copyResult()'>复制结果</button>" +
+    "<button onclick='copySql()'>复制 SQL</button></div>";
+  html += "<div id='pathBox'></div>";
+  box.innerHTML = html;
+  LAST.res = res;
+}
+
+function copySql() {
+  const t = LAST.sql;
+  navigator.clipboard.writeText(t).then(() => toast("SQL 已复制")).catch(() => toast("复制失败，请手动选中", true));
+}
+
+/* ---------------- 导出 ---------------- */
+let EXPORT_DIR_PATH = "";
+async function openExport() {
+  if (!LAST.res) return toast("还没有可导出的结果", true);
+  EXPORT_MODE = "new";
+  try { const d = await api("/api/export_dir"); EXPORT_DIR_PATH = d.path; } catch (e) { }
+  $("#dialog").innerHTML =
+    "<h3>导出结果</h3><div class='sub'>" + LAST.res.row_count + " 行 · " + (LAST.res.columns || []).length + " 列</div>" +
+    "<div class='opt-card sel' id='m-new' onclick=\"pickMode('new')\">" +
+    "<div class='ot'>导出为新文件</div><div class='od'>生成一个独立的 xlsx，原文件完全不动。最安全。</div></div>" +
+    "<div class='opt-card' id='m-append' onclick=\"pickMode('append')\">" +
+    "<div class='ot'>追加为原工作簿的新 sheet</div><div class='od'>会复制一份原工作簿再追加，原文件同样不动；原有 sheet、样式、图表全部保留。</div></div>" +
+    "<div class='field' style='margin-top:14px'><label>导出目录</label>" +
+    "<div style='display:flex;gap:8px;align-items:center'>" +
+    "<input id='expDir' readonly value='" + esc(EXPORT_DIR_PATH) + "' style='flex:1;font-family:var(--mono);font-size:12px'>" +
+    "<button onclick='openDirPicker()'>选择目录</button></div></div>" +
+    "<div class='field'><label>结果 sheet 名称</label><input id='sheetName' value='查询结果'></div>" +
+    "<div class='field'><label>导出格式</label><select id='expFormat' style='width:auto'>" +
+    "<option value='xlsx'>Excel (.xlsx)</option><option value='csv'>CSV (.csv，UTF-8 BOM)</option></select></div>" +
+    "<div class='row'><button onclick='closeModal()'>取消</button>" +
+    "<button class='primary' id='expBtn' onclick='doExport()'>开始导出</button></div>";
+  $("#modal").classList.remove("hidden");
+}
+function pickMode(m) {
+  EXPORT_MODE = m;
+  $("#m-new").classList.toggle("sel", m === "new");
+  $("#m-append").classList.toggle("sel", m === "append");
+}
+function closeModal() { $("#modal").classList.add("hidden"); }
+
+/* ---------------- 导出目录选择 ---------------- */
+async function openDirPicker(startPath) {
+  const path = (startPath === undefined || startPath === null) ? (EXPORT_DIR_PATH || "") : startPath;
+  let d;
+  try { d = await api("/api/listdir?path=" + encodeURIComponent(path)); }
+  catch (e) { toast(e.message, true); return; }
+  let html = "<h3>选择导出目录</h3><div class='sub'>只列出文件夹，不读取文件内容</div>";
+  html += "<div style='display:flex;gap:6px;align-items:center;margin-bottom:10px'>" +
+    "<button onclick='openDirPicker(\"\")'>盘符</button>" +
+    (d.parent ? "<button onclick='openDirPicker(" + JSON.stringify(d.parent).replace(/"/g, "&quot;") + ")'>上级</button>" : "") +
+    "<input id='dirManual' value='" + esc(d.path || "") + "' placeholder='或直接输入目录路径' style='flex:1;font-family:var(--mono);font-size:12px'>" +
+    "</div>";
+  html += "<div style='max-height:260px;overflow-y:auto;border:1px solid var(--line);border-radius:4px'>";
+  if (!d.path) {
+    html += (d.drives || []).map(dr =>
+      "<div class='sg-item' onclick='openDirPicker(" + JSON.stringify(dr).replace(/"/g, "&quot;") + ")'><span class='sg-label'>" + esc(dr) + "</span></div>").join("");
+  } else {
+    html += (d.dirs || []).map(name => {
+      const full = d.path.replace(/[\\/]$/, "") + "\\" + name;
+      return "<div class='sg-item' onclick='openDirPicker(" + JSON.stringify(full).replace(/"/g, "&quot;") + ")'><span class='sg-label'>" + esc(name) + "</span></div>";
+    }).join("") || "<div class='sg-item'><span class='sg-desc'>（无子文件夹）</span></div>";
+  }
+  html += "</div>";
+  html += "<div class='row' style='margin-top:12px'><button onclick='openExport()'>返回</button>" +
+    "<button class='primary' onclick='confirmDir()'>用作导出目录</button></div>";
+  $("#dialog").innerHTML = html;
+  $("#modal").classList.remove("hidden");
+}
+async function confirmDir() {
+  const p = ($("#dirManual").value || "").trim();
+  if (!p) return toast("请先选择或输入目录", true);
+  try {
+    const d = await api("/api/export_dir", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ path: p })
+    });
+    EXPORT_DIR_PATH = d.path;
+    toast("导出目录已设为 " + d.path);
+    openExport();
+  } catch (e) { toast(e.message, true); }
+}
+
+async function doExport() {
+  const btn = $("#expBtn");
+  busy(btn, true, "写入中");
+  try {
+    const d = await api("/api/export", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        sql: LAST.sql, mode: EXPORT_MODE,
+        sheet_name: $("#sheetName").value.trim() || "查询结果",
+        note: "", dir: EXPORT_DIR_PATH || null,
+        format: ($("#expFormat") || {}).value || "xlsx"
+      })
+    });
+    closeModal();
+    const pb = $("#pathBox");
+    if (pb) pb.innerHTML = "<div class='path-box'><span>已保存：" + esc(d.path) + "</span>" +
+      "<button onclick=\"reveal('" + d.path.replace(/\\/g, "\\\\") + "')\">打开所在文件夹</button></div>";
+    toast("导出成功，共 " + d.rows + " 行");
+  } catch (e) { toast(e.message, true); busy(btn, false, "开始导出"); }
+}
+
+async function reveal(path) {
+  try { await api("/api/reveal", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ path }) }); }
+  catch (e) { toast(e.message, true); }
+}
+
+/* ---------------- 设置 ---------------- */
+async function openSettings() {
+  let s = { base_url: "", model: "", api_key_masked: "", configured: false };
+  try { s = await api("/api/settings"); } catch (e) { }
+  $("#dialog").innerHTML =
+    "<h3>模型接口</h3><div class='sub'>OpenAI 兼容接口。留空 API Key 则保持原值；不配置也能用手写 SQL。</div>" +
+    "<div class='field'><label>Base URL</label><input id='cfgBase' value='" + esc(s.base_url) + "' placeholder='https://api.openai.com/v1'></div>" +
+    "<div class='field'><label>API Key</label><input id='cfgKey' type='password' placeholder='" + (s.api_key_masked ? "已保存（" + s.api_key_masked + "）" : "sk-...") + "'></div>" +
+    "<div class='field'><label>模型名</label><input id='cfgModel' value='" + esc(s.model) + "' placeholder='gpt-4o-mini'></div>" +
+    "<div class='row'><button onclick='testLlm()'>测试连接</button><button onclick='closeModal()'>取消</button>" +
+    "<button class='primary' onclick='saveSettings()'>保存</button></div>";
+  $("#modal").classList.remove("hidden");
+}
+
+async function saveSettings() {
+  try {
+    await api("/api/settings", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        base_url: $("#cfgBase").value.trim(),
+        api_key: $("#cfgKey").value.trim(),
+        model: $("#cfgModel").value.trim()
+      })
+    });
+    closeModal();
+    toast("已保存");
+    checkHealth();
+  } catch (e) { toast(e.message, true); }
+}
+
+async function testLlm() {
+  try {
+    await saveSettingsQuiet();
+    const d = await api("/api/settings/test", { method: "POST" });
+    toast("连接正常：" + (d.reply || "").slice(0, 40));
+  } catch (e) { toast(e.message, true); }
+}
+async function saveSettingsQuiet() {
+  await api("/api/settings", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      base_url: $("#cfgBase").value.trim(),
+      api_key: $("#cfgKey").value.trim(),
+      model: $("#cfgModel").value.trim()
+    })
+  });
+}
+
+async function checkHealth() {
+  try {
+    const d = await api("/api/health");
+    const b = $("#llmBadge");
+    if (d.llm_configured) { b.textContent = "模型：" + d.model; b.classList.add("on"); }
+    else { b.textContent = "模型未配置"; b.classList.remove("on"); }
+  } catch (e) { }
+}
+
+function esc(s) {
+  return String(s === undefined || s === null ? "" : s)
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+}
+
+checkHealth();
+api("/api/dataset").then(d => { if (d.loaded) renderDataset(d); }).catch(() => { });
+</script>
+</body>
+</html>
