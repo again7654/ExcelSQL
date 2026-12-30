@@ -598,11 +598,15 @@ class LlmIn(BaseModel):
 
 @app.get("/api/settings")
 def get_settings() -> dict:
+    src = config.llm_key_source()
     return {
         "base_url": config.LLM.get("base_url", ""),
         "model": config.LLM.get("model", ""),
         "api_key_masked": config.mask_key(config.LLM.get("api_key", "")),
         "configured": config.llm_enabled(),
+        "key_source": src,
+        "key_source_label": {"env": ".env / 环境变量（优先生效）",
+                             "file": "界面保存（data/config.json）"}.get(src, ""),
     }
 
 
@@ -615,8 +619,11 @@ def set_settings(body: LlmIn) -> dict:
     model = body.model.strip()
     if not model:
         raise HTTPException(400, "请填写模型名。")
+    env_first = config.llm_key_source() == "env"
     config.save_llm_config(base, key, model)
-    return {"ok": True, "configured": config.llm_enabled()}
+    return {"ok": True, "configured": config.llm_enabled(),
+            "notice": ("检测到 .env 已配置 EXCELSQL_LLM_KEY，将以 .env 为准，界面保存的 Key 不生效；"
+                       "如需改用界面配置，请从 .env 中删除该行后重启服务。" if env_first else "")}
 
 
 @app.post("/api/settings/test")

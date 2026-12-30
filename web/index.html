@@ -1147,10 +1147,13 @@ async function reveal(path) {
 
 /* ---------------- 设置 ---------------- */
 async function openSettings() {
-  let s = { base_url: "", model: "", api_key_masked: "", configured: false };
+  let s = { base_url: "", model: "", api_key_masked: "", configured: false, key_source: "" };
   try { s = await api("/api/settings"); } catch (e) { }
+  const srcBadge = s.key_source === "env"
+    ? "<div class='explain' style='margin-bottom:10px'>当前 Key 来源：<b>.env / 环境变量（优先生效）</b>。界面修改不会覆盖 .env；如需改用界面配置，请编辑项目根目录 .env 删除对应行后重启服务。</div>"
+    : (s.key_source === "file" ? "<div class='explain' style='margin-bottom:10px'>当前 Key 来源：界面保存（data/config.json）。推荐改用 .env 管理（模板见 .env.example），界面保存仅作备选。</div>" : "");
   $("#dialog").innerHTML =
-    "<h3>模型接口</h3><div class='sub'>OpenAI 兼容接口。留空 API Key 则保持原值；不配置也能用手写 SQL。</div>" +
+    "<h3>模型接口</h3><div class='sub'>OpenAI 兼容接口。推荐在项目根 .env 配置（模板见 .env.example，不入 git）；留空 API Key 则保持原值；不配置也能用手写 SQL。</div>" + srcBadge +
     "<div class='field'><label>Base URL</label><input id='cfgBase' value='" + esc(s.base_url) + "' placeholder='https://api.openai.com/v1'></div>" +
     "<div class='field'><label>API Key</label><input id='cfgKey' type='password' placeholder='" + (s.api_key_masked ? "已保存（" + s.api_key_masked + "）" : "sk-...") + "'></div>" +
     "<div class='field'><label>模型名</label><input id='cfgModel' value='" + esc(s.model) + "' placeholder='gpt-4o-mini'></div>" +
@@ -1161,7 +1164,7 @@ async function openSettings() {
 
 async function saveSettings() {
   try {
-    await api("/api/settings", {
+    const d = await api("/api/settings", {
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         base_url: $("#cfgBase").value.trim(),
@@ -1170,7 +1173,8 @@ async function saveSettings() {
       })
     });
     closeModal();
-    toast("已保存");
+    if (d.notice) toast(d.notice, true);
+    else toast("已保存");
     checkHealth();
   } catch (e) { toast(e.message, true); }
 }

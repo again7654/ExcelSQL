@@ -23,9 +23,21 @@ python main.py
 
 地址：http://127.0.0.1:8765/ （只监听本机，不对外网/局域网暴露）。后台运行日志在 `data/service.log`、`data/service.err.log`。脚本为 GBK 编码 + CRLF 换行，若需修改请用记事本。
 
+### 敏感配置（.env）
+
+模型接口等敏感信息从项目根 `.env` 读取，不入 git：把 `.env.example` 复制为 `.env`，填入真实值后重启服务（桌面脚本选 2 停止、再选 1 启动）。
+
+| 变量 | 说明 |
+| --- | --- |
+| EXCELSQL_LLM_BASE | OpenAI 兼容接口 Base URL，如 `https://api.openai.com/v1` |
+| EXCELSQL_LLM_KEY | API Key（不配置则自然语言功能关闭，手写 SQL 不受影响） |
+| EXCELSQL_LLM_MODEL | 模型名 |
+
+优先级：环境变量 / `.env` > 界面保存（`data/config.json`）> 内置默认；`.env` 已配置的项，界面保存不生效并在设置弹窗有提示。
+
 依赖：Python 3.10+，`duckdb、openpyxl、pandas、fastapi、uvicorn、sqlglot、rapidfuzz、httpx、pydantic`。
 
-版本留痕见 [版本文档.md](版本文档.md)（当前 V0.6.2；每次修改追加记录，主版本号仅由用户指定升级）。
+版本留痕见 [版本文档.md](版本文档.md)（当前 V0.6.3；每次修改追加记录，主版本号仅由用户指定升级）。
 
 ## 功能
 
@@ -43,7 +55,7 @@ python main.py
 | 内存优化 | 流式解析 + 注册后释放行数据；DuckDB 2GB 上限 + 磁盘 spill，超内存自动落盘不中断 |
 | 类型规整 | ￥1,234.00、12.5%、"-"占位、"2024年1月"文本日期等自动清洗；金额用 DECIMAL 防浮点误差 |
 | 多表 SQL | 跨 sheet JOIN / UNION / 窗口函数 / PIVOT，DuckDB 内核，百万行级亚秒响应 |
-| 自然语言 | 在「设置」里配置 OpenAI 兼容接口后，直接用中文提问；关键信息不足会追问确认 |
+| 自然语言 | 在 `.env` 配置 OpenAI 兼容接口后，直接用中文提问；关键信息不足会追问确认 |
 | 安全护栏 | 只放行只读查询；文件、进程函数一律拦截；内存/超时/行数三重限额 |
 | 列名微调 | 左侧栏点击列名即可改名，立即生效 |
 | 导出 | 默认导出新文件；可选"追加为原工作簿的新 sheet"（生成副本，原文件不动）；自动附"查询说明"页记录 SQL 与口径 |
@@ -72,7 +84,7 @@ ORDER BY 4 DESC;
 
 - 上传文件：`data/uploads/`（程序自己的目录，不碰你的原文件）
 - 导出结果：`data/exports/`（界面可一键打开所在文件夹）
-- 模型配置：`data/config.json`
+- 界面保存的模型配置：`data/config.json`（推荐改用 `.env`，见上文敏感配置节）
 
 LLM 只收到表结构画像（列名、类型、常见取值、少量样例），不发送整表数据；不配置模型接口时，自然语言功能关闭，手写 SQL 完全可用。
 
